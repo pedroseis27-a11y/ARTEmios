@@ -1995,7 +1995,11 @@ comprobarSupabase();
     const tec = (obra.dataset.tecnica || "").toLowerCase();
     const nom = (obra.dataset.nombre || "").toLowerCase();
     let mostrar = cat === categoria.toLowerCase();
-    if (categoria === "Tinta china") mostrar = mostrar || tec.includes("tinta china") || tec.includes("tinta");
+    if (categoria === "Tinta china") {
+      // Solo tinta china de verdad: fuera Jesús, Antequera nocturna y Carboncillo y tinta
+      const excluidasTinta = ["jesús", "jesus", "jesus christ", "antequera nocturna", "carboncillo y tinta"];
+      mostrar = (mostrar || tec.includes("tinta china")) && excluidasTinta.indexOf(nom.trim()) === -1;
+    }
     if (categoria === "Urban Sketchers") mostrar = mostrar || tec.includes("urban") || nom.includes("urban");
     if (categoria === "Prints") mostrar = mostrar || cat === "prints";
     obra.style.display = mostrar ? "" : "none";
@@ -4337,6 +4341,7 @@ function buyCart() {
       if (packFoto && window.ARTEMIOS_PACK_FOTO) packFoto.src = window.ARTEMIOS_PACK_FOTO;
       var gruposConCarrito = ['Serie de Antequera', 'Pintura y color', 'Blanco y negro y tinta'];
       var precios = {}; // título -> precio real de la galería de Supabase, si la obra ya está allí
+      var antequeraNocturna = null; // se añade al final de la Serie de Antequera (no va en Tinta china)
 
       function fechaBonita(f) {
         if (!f) return '';
@@ -4344,6 +4349,7 @@ function buyCart() {
         return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : f;
       }
       function descripcionDe(x) {
+        if (x.descripcion) return x.descripcion;
         var partes = [];
         if (x.tecnica) partes.push(x.tecnica + '.');
         partes.push('Obra de Pedro Mariscal Sánchez' + (x.grupo ? ' · ' + x.grupo : '') + '.');
@@ -4356,7 +4362,7 @@ function buyCart() {
       }
       function abrirObra(x, conCarrito) {
         if (typeof openArtDetail === 'function') {
-          openArtDetail(x.titulo, x.img, x.tecnica || '', fechaBonita(x.fecha),
+          openArtDetail(x.titulo, x.img, x.tecnica || '', x.fechaTexto || fechaBonita(x.fecha),
             descripcionDe(x), precioDe(x), x.instagram, conCarrito);
         }
       }
@@ -4387,7 +4393,7 @@ function buyCart() {
           info.appendChild(botonCarrito(x));
           info.appendChild(document.createElement('br'));
         }
-        var a = document.createElement('a'); a.href = x.instagram; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver en Instagram';
+        var a = document.createElement('a'); a.href = x.instagram; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.enlaceTexto || 'Ver en Instagram';
         info.appendChild(a); card.appendChild(info);
         return card;
       }
@@ -4398,6 +4404,11 @@ function buyCart() {
         if (cont && !cont.children.length) {
           orden.forEach(function (grupo) {
             var lista = datos.filter(function (x) { return x.grupo === grupo; });
+            // Antequera nocturna cierra la Serie de Antequera, como última obra del grupo
+            if (grupo === 'Serie de Antequera' && antequeraNocturna &&
+                !lista.some(function (x) { return x.titulo === 'Antequera nocturna'; })) {
+              lista = lista.concat([antequeraNocturna]);
+            }
             if (!lista.length) return;
             var sec = document.createElement('div'); sec.className = 'ig-group';
             if (grupo === 'Urban Sketchers y quedadas') sec.id = 'urban-sketchers';
@@ -4434,8 +4445,10 @@ function buyCart() {
           }
           datos.forEach(function (x) {
             var tec = (x.tecnica || '').toLowerCase();
-            if ((x.grupo === 'Serie de Antequera' && tec.indexOf('tinta china') !== -1) ||
-                (tec.indexOf('tinta') !== -1 && x.grupo !== 'Premio' && x.grupo !== 'Serie de Antequera')) {
+            // Solo tinta china de verdad: fuera Jesús, Antequera nocturna y Carboncillo y tinta
+            var excluidasTinta = ['Jesús', 'Jesus Christ', 'Antequera nocturna', 'Carboncillo y tinta'];
+            if (tec.indexOf('tinta china') !== -1 && x.grupo !== 'Premio' &&
+                excluidasTinta.indexOf(x.titulo) === -1) {
               tarjetaExtra(x, 'Tinta china', 'Ver en Instagram', x.instagram, '', true);
             }
             if (x.grupo === 'Urban Sketchers y quedadas') {
@@ -4478,11 +4491,20 @@ function buyCart() {
 
       // Precios reales: si una obra de Instagram ya está en su galería, se usa ese precio
       if (typeof supabaseClient !== 'undefined') {
-        supabaseClient.from('obras').select('nombre,precio').then(function (res) {
+        supabaseClient.from('obras').select('nombre,precio,tecnica,fecha,descripcion,imagen').then(function (res) {
           if (!res.error && res.data) {
             res.data.forEach(function (o) {
+              var titulo = typeof tituloBonito === 'function' ? tituloBonito(o.nombre) : o.nombre;
               if (o.nombre && o.precio !== null && o.precio !== undefined) {
-                precios[typeof tituloBonito === 'function' ? tituloBonito(o.nombre) : o.nombre] = Number(o.precio);
+                precios[titulo] = Number(o.precio);
+              }
+              if (titulo === 'Antequera nocturna' && o.imagen) {
+                antequeraNocturna = {
+                  titulo: 'Antequera nocturna', grupo: 'Serie de Antequera',
+                  tecnica: o.tecnica || '', fecha: '', fechaTexto: o.fecha || '',
+                  descripcion: o.descripcion || '', img: o.imagen,
+                  instagram: '#galeria', enlaceTexto: 'Ver en la Galería'
+                };
               }
             });
           }
