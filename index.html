@@ -1310,6 +1310,8 @@
     .oferta-prints { max-width: 760px; margin: 18px auto 0; background: #756246; color: #fffdf8; border-radius: 999px; padding: 12px 22px; text-align: center; font-weight: bold; letter-spacing: .04em; box-shadow: 0 10px 24px rgba(70,60,45,.20); }
     .oferta-prints small { display: block; font-weight: normal; letter-spacing: 0; margin-top: 2px; color: #f3ead9; }
     .oferta-tag { display: inline-block; background: #f3ead9; color: #756246; border: 1px solid #ddd5c7; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: bold; margin-top: 6px; }
+    .aviso-carrito { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 10000; max-width: min(92vw, 460px); background: #756246; color: #fffdf8; border: 1px solid #ddd5c7; border-radius: 999px; padding: 12px 20px; text-align: center; font-weight: bold; line-height: 1.35; box-shadow: 0 12px 30px rgba(70,60,45,.28); opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
+    .aviso-carrito.visible { opacity: 1; transform: translate(-50%, 0); }
     .pack-info a.button { display: inline-block; }
     .pack-info .add-cart { align-self: flex-start; }
     #galleryExtra.prints-activo { grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 1062px; }
@@ -3936,6 +3938,28 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
 
   /* AÑADIR AL CARRITO */
 
+  let avisoCarritoTimer = null;
+
+  function mostrarAvisoCarrito(name) {
+    let aviso = document.getElementById("avisoCarrito");
+    if (!aviso) {
+      aviso = document.createElement("div");
+      aviso.id = "avisoCarrito";
+      aviso.className = "aviso-carrito";
+      aviso.setAttribute("role", "status");
+      aviso.setAttribute("aria-live", "polite");
+      document.body.appendChild(aviso);
+    }
+    aviso.textContent = "Añadido al carrito ✓" + (name ? " · " + name : "");
+    aviso.classList.remove("visible");
+    void aviso.offsetWidth;
+    aviso.classList.add("visible");
+    if (avisoCarritoTimer) clearTimeout(avisoCarritoTimer);
+    avisoCarritoTimer = setTimeout(function () {
+      aviso.classList.remove("visible");
+    }, 2600);
+  }
+
   function addToCart(name, price, image) {
     if (name === "Flamenca" || name === "Print de la Flamenca") {
       alert("Esta obra no está disponible. 🎨");
@@ -3976,7 +4000,7 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
     updateCart();
     updateAvailability();
 
-    alert(name + " se ha añadido al carrito 🛒");
+    mostrarAvisoCarrito(name);
   }
 
 
