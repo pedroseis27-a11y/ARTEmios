@@ -1300,12 +1300,23 @@
     .how-to-buy { max-width: 900px; margin: 28px auto 0; background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 16px; padding: 22px 24px; text-align: left; }
     .how-to-buy h3 { color: #625541; margin-bottom: 10px; }
     .how-to-buy ol { margin-left: 20px; }
-    .pack-card { max-width: 520px; margin: 24px auto 0; background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 28px rgba(70,60,45,.12); text-align: left; }
+    .prints-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 22px; max-width: 1062px; margin: 24px auto 0; align-items: stretch; }
+    .pack-card { min-width: 0; display: flex; flex-direction: column; background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 28px rgba(70,60,45,.12); text-align: left; }
     .pack-card img { width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover; }
-    .pack-info { padding: 22px; }
-    .pack-info h3 { font-size: 24px; color: #3f3a32; margin-bottom: 8px; }
+    .pack-info { padding: 22px; display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .pack-info h3 { font-size: 24px; color: #3f3a32; margin-bottom: 8px; overflow-wrap: break-word; }
     .pack-price { font-size: 26px; font-weight: bold; color: #756246; margin: 12px 0; }
     .pack-info a.button { display: inline-block; }
+    .pack-info .add-cart { align-self: flex-start; }
+    #galleryExtra.prints-activo { grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 1062px; }
+    @media (max-width: 760px) {
+      .prints-grid, #galleryExtra.prints-activo { gap: 12px; }
+      .pack-info { padding: 14px; }
+      .pack-info h3 { font-size: 18px; }
+      .pack-info p { font-size: 14px; }
+      .pack-price { font-size: 20px; margin: 8px 0; }
+      .pack-info a.button, .pack-info .add-cart { padding: 10px 14px; font-size: 14px; text-align: center; }
+    }
     .art-card img { width: 100%; aspect-ratio: 4/5; object-fit: cover; object-position: center top; display: block; }
     .art-info .technique, .art-info .date { color: #8a8377; }
     .about-content { max-width: 760px; margin: 0 auto; text-align: left; }
@@ -1880,6 +1891,7 @@
  <section id="prints">
       <h2 class="section-title">Prints</h2>
       <p style="text-align: center;">Reproducciones de mis obras para llevarte un pedacito de ARTEmios contigo.</p>
+      <div class="prints-grid">
       <article class="pack-card">
         <img id="packFoto" src="IMG_0821.jpg" alt="Pack de 4 prints de Antequera en tinta china azul">
         <div class="pack-info">
@@ -1899,6 +1911,7 @@
           <button class="add-cart" onclick="addToCart('Print de la Flamenca', 6, 'IMG_0821.jpg')">Añadir al carrito</button>
         </div>
       </article>
+      </div>
     </section>
     <section class="about" id="sobre">
       <h2 class="section-title">Sobre mí</h2>
@@ -2004,6 +2017,9 @@ comprobarSupabase();
     if (categoria === "Prints") mostrar = mostrar || cat === "prints";
     obra.style.display = mostrar ? "" : "none";
   });
+
+  const extraGrid = document.getElementById("galleryExtra");
+  if (extraGrid) extraGrid.classList.toggle("prints-activo", categoria === "Prints");
 
   extras.forEach(card => {
     card.style.display = (card.dataset.categoria === categoria) ? "block" : "none";
