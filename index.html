@@ -1825,7 +1825,7 @@
       </div>
       <figure class="hero-figure">
         <img src="IMG_0821.jpg" alt="Flamenca, obra de Pedro Mariscal Sánchez">
-        <figcaption>Flamenca — acrílico y óleo</figcaption>
+        <figcaption>Flamenca — acrílico y óleo · No disponible</figcaption>
       </figure>
     </div>
     <div class="how-to-buy how-to-buy-top">
@@ -1915,12 +1915,12 @@
         </div>
       </article>
       <article class="pack-card">
-        <img src="IMG_0821.jpg" alt="Print de la Flamenca, obra de Pedro Mariscal Sánchez" style="cursor:pointer;" onclick="openArtDetail('Print de la Flamenca', 'IMG_0821.jpg', 'Reproducción de la obra Flamenca', '', 'Print de la Flamenca, reproducción de mi obra en acrílico y óleo.', 6)">
+        <img src="IMG_0821.jpg" alt="Print de la Flamenca, obra de Pedro Mariscal Sánchez" style="cursor:pointer;" onclick="openArtDetail('Print de la Flamenca', 'IMG_0821.jpg', 'Reproducción de la obra Flamenca', '', 'Print de la Flamenca, reproducción de mi obra en acrílico y óleo.', 'No disponible · versión de una referencia', '', false)">
         <div class="pack-info">
           <h3>Print de la Flamenca</h3>
           <p>Reproducción de la Flamenca, una de mis obras en acrílico y óleo.</p>
-          <p class="pack-price">6 €</p>
-          <button class="add-cart" onclick="addToCart('Print de la Flamenca', 6, 'IMG_0821.jpg')">Añadir al carrito</button>
+          <p class="pack-price">No disponible · versión de una referencia</p>
+          <button class="add-cart" disabled>No disponible</button>
         </div>
       </article>
       </div>
@@ -2107,6 +2107,7 @@ const gallery = document.getElementById("galleryContainer");
 gallery.innerHTML = "";
 
 data.forEach(obra => {
+  const esFlamenca = tituloBonito(obra.nombre) === "Flamenca";
   const card = document.createElement("article");
   card.className = "art-card";
   card.dataset.categoria = obra.categoria;
@@ -2115,7 +2116,7 @@ data.forEach(obra => {
 
   card.innerHTML = `
     <img loading="lazy" src="${obra.imagen}" alt="${tituloBonito(obra.nombre)}"
-      onclick="openArtDetail('${tituloBonito(obra.nombre)}', this.src, '${fichaBonita(obra.tecnica)}', '${fichaBonita(obra.fecha)}', '${obra.descripcion}', ${obra.precio})">
+      onclick="openArtDetail('${tituloBonito(obra.nombre)}', this.src, '${fichaBonita(obra.tecnica)}', '${fichaBonita(obra.fecha)}', '${obra.descripcion}', ${esFlamenca ? "'No disponible · versión de una referencia', '', false" : obra.precio})">
 
     <div class="view-art">Ver obra</div>
 
@@ -2124,15 +2125,15 @@ data.forEach(obra => {
       <p>Por Pedro Mariscal Sánchez</p>
       <p class="technique">${fichaBonita(obra.tecnica)}</p>
       <p class="date">${fichaBonita(obra.fecha)}</p>
-      <p class="price">${obra.precio} €</p>
+      <p class="price">${esFlamenca ? "No disponible · versión de una referencia" : obra.precio + " €"}</p>
 
-      <p class="availability available">
-        Disponible
+      <p class="availability ${esFlamenca ? "sold" : "available"}">
+        ${esFlamenca ? "No disponible" : "Disponible"}
       </p>
 
-      <button class="add-cart"
+      <button class="add-cart" ${esFlamenca ? "disabled" : ""}
         onclick="addToCart('${tituloBonito(obra.nombre)}', ${obra.precio}, '${obra.imagen}')">
-        Añadir al carrito
+        ${esFlamenca ? "No disponible" : "Añadir al carrito"}
       </button>
     </div>
   `;
@@ -3908,6 +3909,8 @@ document.getElementById("adminPanel").style.display = "block";
   }
 
   let cart = JSON.parse(localStorage.getItem("artemiosCart")) || [];
+  // La Flamenca y su print no se venden (versión de una referencia)
+  cart = cart.filter(item => item.name !== "Flamenca" && item.name !== "Print de la Flamenca");
 
   const stockInicial = {
     "Flamenca": 1,
@@ -3925,6 +3928,10 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
   /* AÑADIR AL CARRITO */
 
   function addToCart(name, price, image) {
+    if (name === "Flamenca" || name === "Print de la Flamenca") {
+      alert("Esta obra no está disponible. 🎨");
+      return;
+    }
     var consultar = (price === null || price === undefined || price === "");
     var conStock = Object.prototype.hasOwnProperty.call(stock, name);
 
@@ -4076,6 +4083,7 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
         titleElement.textContent.trim();
 
      const available =
+  name !== "Flamenca" &&
   stock[name] > 0 &&
   !cart.some(item => item.name === name);
 
@@ -4445,7 +4453,8 @@ function buyCart() {
       function abrirObra(x, conCarrito) {
         if (typeof openArtDetail !== 'function') return;
         var precio = precioDe(x), nombreCarrito, precioCarrito;
-        if (x.noVenta) { precio = 'No a la venta'; conCarrito = false; }
+        if (x.noDisponible) { precio = 'No disponible · versión de una referencia'; conCarrito = false; }
+        else if (x.noVenta) { precio = 'No a la venta'; conCarrito = false; }
         else if (x.soloPrints !== undefined) {
           precio = 'Solo prints · Print ' + x.soloPrints + ' €';
           nombreCarrito = 'Print de ' + x.titulo; precioCarrito = x.soloPrints; conCarrito = true;
@@ -4477,9 +4486,10 @@ function buyCart() {
         var meta = document.createElement('p');
         meta.textContent = [x.tecnica, 'Pedro Mariscal Sánchez'].filter(Boolean).join(' · ');
         info.appendChild(meta);
-        if (conCarrito || x.noVenta || x.soloPrints !== undefined) {
+        if (conCarrito || x.noVenta || x.noDisponible || x.soloPrints !== undefined) {
           var pr = document.createElement('p'); pr.className = 'ig-price';
-          if (x.noVenta) pr.textContent = 'No a la venta';
+          if (x.noDisponible) pr.textContent = 'No disponible · versión de una referencia';
+          else if (x.noVenta) pr.textContent = 'No a la venta';
           else if (x.soloPrints !== undefined) pr.textContent = 'Solo prints · Print ' + x.soloPrints + ' €';
           else {
             var precio = precioDe(x);
@@ -4487,7 +4497,7 @@ function buyCart() {
             if (x.precioPrint !== undefined) pr.textContent += ' · Print ' + x.precioPrint + ' €';
           }
           info.appendChild(pr);
-          if (!x.noVenta) {
+          if (!x.noVenta && !x.noDisponible) {
             info.appendChild(botonCarrito(x));
             info.appendChild(document.createElement('br'));
           }
@@ -4570,8 +4580,8 @@ function buyCart() {
           });
           // Print de la Flamenca (antes «Print de prueba» en su panel)
           tarjetaExtra(
-            { titulo: 'Print de la Flamenca', tecnica: 'Reproducción de la obra Flamenca', img: 'IMG_0821.jpg', fecha: '', precioFijo: 6, instagram: '#prints' },
-            'Prints', 'Ver en la sección Prints', '#prints', '', true, 6);
+            { titulo: 'Print de la Flamenca', tecnica: 'Reproducción de la obra Flamenca', img: 'IMG_0821.jpg', fecha: '', precioFijo: 6, noDisponible: true, instagram: '#prints' },
+            'Prints', 'Ver en la sección Prints', '#prints', '', false);
           // Otros prints que Pedro gestione desde su panel (Supabase), si los hay
           if (typeof supabaseClient !== 'undefined') {
             supabaseClient.from('prints').select('*').order('orden', { ascending: true }).then(function (res) {
