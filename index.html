@@ -1303,6 +1303,22 @@
       .antequera-strip { text-align: center; }
       section[id] { scroll-margin-top: 84px; }
     }
+
+    .premio-section { background: #fffdf8; }
+    .premio-card { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 32px; align-items: center; text-align: left; }
+    .premio-card img { width: 100%; border-radius: 18px; box-shadow: 0 14px 34px rgba(70,60,45,.18); display: block; }
+    .premio-card h3 { color: #756246; font-size: 30px; margin-bottom: 12px; }
+    .premio-card p { color: #625541; margin-bottom: 14px; }
+    .ig-group { max-width: 1200px; margin: 0 auto 44px; }
+    .ig-group h3 { color: #756246; font-size: 26px; text-align: center; margin-bottom: 20px; }
+    .ig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px,100%),1fr)); gap: 22px; }
+    .ig-card { background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 22px rgba(70,60,45,.10); text-align: left; }
+    .ig-card img { width: 100%; aspect-ratio: 4/5; object-fit: cover; object-position: center top; display: block; }
+    .ig-info { padding: 16px; }
+    .ig-info h4 { color: #3f3a32; font-size: 19px; margin-bottom: 4px; }
+    .ig-info p { color: #8a8377; font-size: 14px; }
+    .ig-info a { color: #756246; font-weight: bold; font-size: 14px; }
+    @media (max-width: 760px) { .premio-card { grid-template-columns: minmax(0,1fr); text-align: center; } }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link
@@ -1736,6 +1752,7 @@
   <nav>
       <a href="#inicio">Inicio</a>
       <a href="#galeria">Galería</a>
+      <a href="#premio">Premio</a>
       <a href="#prints">Prints</a>
       <a href="#sobre">Sobre mí</a>
       <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">Instagram</a>
@@ -1771,6 +1788,20 @@
     </section>
 
 
+
+    <section class="premio-section" id="premio">
+      <h2 class="section-title">2º Premio PINTCA colegios 2026</h2>
+      <div class="premio-card">
+        <img id="premioFoto" alt="Pedro Mariscal Sánchez con el 2º Premio PINTCA colegios 2026">
+        <div>
+          <h3>Un premio para compartir</h3>
+          <p>En 2026 gané el <strong>2º Premio PINTCA colegios</strong>. Quiero dedicarle este premio a mi familia, a mis amigos y a todos los que confiáis en mí y en mi forma de crear.</p>
+          <p>Es un empujón enorme para seguir dibujando Antequera y todo lo que me rodea, obra a obra.</p>
+          <p><a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">Verlo en mi Instagram</a></p>
+        </div>
+      </div>
+    </section>
+
     <section id="galeria">
 
       <h2 class="section-title">
@@ -1785,6 +1816,13 @@
       <div class="gallery" id="galleryContainer">
 
       </div> 
+    </section>
+
+
+    <section id="instagram">
+      <h2 class="section-title">Obras de mi Instagram</h2>
+      <p style="text-align:center; max-width:760px; margin:0 auto 36px; color:#625541;">Todas mis fotos de <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">@artemios.web</a>, cada una en su sitio. Si te gusta alguna, escríbeme por WhatsApp y lo hablamos.</p>
+      <div id="igGrupos"></div>
     </section>
 
  <section id="prints">
@@ -4175,5 +4213,37 @@ function buyCart() {
 
   </div>
 </div>
+
+  <script src="instagram-fotos.js"></script>
+  <script>
+    (function () {
+      var datos = window.ARTEMIOS_INSTAGRAM || [];
+      var premio = datos.filter(function (x) { return x.grupo === 'Premio'; })[0];
+      var foto = document.getElementById('premioFoto');
+      if (premio && foto) foto.src = premio.img;
+      var orden = ['Serie de Antequera','Pintura y color','Blanco y negro y tinta','Digital','Urban Sketchers y quedadas','Proceso en vídeo'];
+      var cont = document.getElementById('igGrupos');
+      if (!cont) return;
+      orden.forEach(function (grupo) {
+        var lista = datos.filter(function (x) { return x.grupo === grupo; });
+        if (!lista.length) return;
+        var sec = document.createElement('div'); sec.className = 'ig-group';
+        var h = document.createElement('h3'); h.textContent = grupo; sec.appendChild(h);
+        var grid = document.createElement('div'); grid.className = 'ig-grid';
+        lista.forEach(function (x) {
+          var card = document.createElement('article'); card.className = 'ig-card';
+          var img = document.createElement('img'); img.src = x.img; img.alt = x.titulo; img.loading = 'lazy'; card.appendChild(img);
+          var info = document.createElement('div'); info.className = 'ig-info';
+          var t = document.createElement('h4'); t.textContent = x.titulo; info.appendChild(t);
+          var meta = document.createElement('p');
+          meta.textContent = [x.tecnica, 'Pedro Mariscal Sánchez'].filter(Boolean).join(' · ');
+          info.appendChild(meta);
+          var a = document.createElement('a'); a.href = x.instagram; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver en Instagram';
+          info.appendChild(a); card.appendChild(info); grid.appendChild(card);
+        });
+        sec.appendChild(grid); cont.appendChild(sec);
+      });
+    })();
+  </script>
 </body>
 </html>
