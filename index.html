@@ -1306,6 +1306,10 @@
     .pack-info { padding: 22px; display: flex; flex-direction: column; flex: 1; min-width: 0; }
     .pack-info h3 { font-size: 24px; color: #3f3a32; margin-bottom: 8px; overflow-wrap: break-word; }
     .pack-price { font-size: 26px; font-weight: bold; color: #756246; margin: 12px 0; }
+    .pack-price s, .ig-price s { color: #a39a89; font-weight: normal; font-size: .78em; margin-right: 6px; }
+    .oferta-prints { max-width: 760px; margin: 18px auto 0; background: #756246; color: #fffdf8; border-radius: 999px; padding: 12px 22px; text-align: center; font-weight: bold; letter-spacing: .04em; box-shadow: 0 10px 24px rgba(70,60,45,.20); }
+    .oferta-prints small { display: block; font-weight: normal; letter-spacing: 0; margin-top: 2px; color: #f3ead9; }
+    .oferta-tag { display: inline-block; background: #f3ead9; color: #756246; border: 1px solid #ddd5c7; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: bold; margin-top: 6px; }
     .pack-info a.button { display: inline-block; }
     .pack-info .add-cart { align-self: flex-start; }
     #galleryExtra.prints-activo { grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 1062px; }
@@ -1903,6 +1907,7 @@
  <section id="prints">
       <h2 class="section-title">Prints</h2>
       <p style="text-align: center;">Reproducciones de mis obras para llevarte un pedacito de ARTEmios contigo.</p>
+      <p class="oferta-prints">🎉 OFERTA ESPECIAL POR TIEMPO LIMITADO<small>Todos los prints sueltos a 5 € · El pack de 4 de Antequera sigue a 30 € en Wallapop</small></p>
       <div class="prints-grid" id="printsGrid">
       <article class="pack-card">
         <img id="packFoto" src="IMG_0821.jpg" alt="Pack de 4 prints de Antequera en tinta china azul">
@@ -3911,6 +3916,10 @@ document.getElementById("adminPanel").style.display = "block";
   let cart = JSON.parse(localStorage.getItem("artemiosCart")) || [];
   // La Flamenca y su print no se venden (versión de una referencia)
   cart = cart.filter(item => item.name !== "Flamenca" && item.name !== "Print de la Flamenca");
+  // Oferta especial por tiempo limitado: los prints sueltos del carrito, a 5 €
+  cart.forEach(item => {
+    if (item.name && item.name.indexOf("Print de ") === 0) item.price = 5;
+  });
 
   const stockInicial = {
     "Flamenca": 1,
@@ -4383,31 +4392,34 @@ function buyCart() {
       var gruposConCarrito = ['Serie de Antequera', 'Pintura y color', 'Blanco y negro y tinta'];
       // Precios y prints puestos por Pedro (19-12-2026). Se aplican en la web
       // sin tocar su panel ni sus datos de Supabase.
+      // OFERTA ESPECIAL POR TIEMPO LIMITADO (19-12-2026): todos los prints
+      // sueltos a 5 €; el pack de 4 sigue a 30 € en Wallapop y los
+      // originales no cambian. printAntes/soloPrintsAntes = precio anterior.
       function norm(t) {
         return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
       }
       var AJUSTES = [
-        { match: 'plaza de las descalzas', precio: 50, print: 10 },
-        { match: 'torcal', precio: 20, print: 10 },
-        { match: 'alcazaba', precio: 20, print: 10 },
-        { match: 'pena de los enamorados', precio: 20, print: 10 },
-        { match: 'dolmen', precio: 20, print: 10 },
-        { match: 'antequera collage', soloPrints: 10 },
+        { match: 'plaza de las descalzas', precio: 50, print: 5, printAntes: 10 },
+        { match: 'torcal', precio: 20, print: 5, printAntes: 10 },
+        { match: 'alcazaba', precio: 20, print: 5, printAntes: 10 },
+        { match: 'pena de los enamorados', precio: 20, print: 5, printAntes: 10 },
+        { match: 'dolmen', precio: 20, print: 5, printAntes: 10 },
+        { match: 'antequera collage', soloPrints: 5, soloPrintsAntes: 10 },
         { match: 'antequera core', precio: 45 },
         { match: 'from la pena', precio: 20 },
         { match: 'van gogh', noVenta: true },
         { exacto: 'acuarela', titulo: 'Playa', precio: 15 },
         { exacto: 'acrilico y oleo', titulo: 'Fair recreation', precio: 50 },
-        { exacto: 'acrilico', titulo: 'Barco', soloPrints: 10 },
-        { match: 'iris', soloPrints: 8 },
-        { match: 'neptuno', soloPrints: 6 },
+        { exacto: 'acrilico', titulo: 'Barco', soloPrints: 5, soloPrintsAntes: 10 },
+        { match: 'iris', soloPrints: 5, soloPrintsAntes: 8 },
+        { match: 'neptuno', soloPrints: 5, soloPrintsAntes: 6 },
         { match: 'monito', precio: 20 },
         { match: 'boom', precio: 15 },
         { match: 'arquitectura clasica', precio: 25 },
-        { match: 'verde', print: 8 },
-        { match: 'multiple faces', print: 9 },
-        { match: 'mistery look', print: 10 },
-        { match: 'mystery look', print: 10 }
+        { match: 'verde', print: 5, printAntes: 8 },
+        { match: 'multiple faces', print: 5, printAntes: 9 },
+        { match: 'mistery look', print: 5, printAntes: 10 },
+        { match: 'mystery look', print: 5, printAntes: 10 }
       ];
       var printsDePedro = []; // {titulo, precio, img, instagram, tecnica}
       datos.forEach(function (x) {
@@ -4422,9 +4434,12 @@ function buyCart() {
           if (a.noVenta) x.noVenta = true;
           if (a.soloPrints !== undefined) x.soloPrints = a.soloPrints;
           var precioPrint = (a.soloPrints !== undefined) ? a.soloPrints : a.print;
+          var precioPrintAntes = (a.soloPrintsAntes !== undefined) ? a.soloPrintsAntes : a.printAntes;
+          if (a.soloPrints !== undefined) x.soloPrintsAntes = precioPrintAntes;
           if (precioPrint !== undefined) {
             x.precioPrint = precioPrint;
-            printsDePedro.push({ titulo: 'Print de ' + x.titulo, precio: precioPrint,
+            x.precioPrintAntes = precioPrintAntes;
+            printsDePedro.push({ titulo: 'Print de ' + x.titulo, precio: precioPrint, precioAntes: precioPrintAntes,
               img: x.img, instagram: x.instagram, tecnica: 'Print de ' + x.titulo });
           }
           break;
@@ -4456,7 +4471,7 @@ function buyCart() {
         if (x.noDisponible) { precio = 'No disponible · versión de una referencia'; conCarrito = false; }
         else if (x.noVenta) { precio = 'No a la venta'; conCarrito = false; }
         else if (x.soloPrints !== undefined) {
-          precio = 'Solo prints · Print ' + x.soloPrints + ' €';
+          precio = 'Solo prints · Print ' + x.soloPrints + ' € · Oferta especial por tiempo limitado';
           nombreCarrito = 'Print de ' + x.titulo; precioCarrito = x.soloPrints; conCarrito = true;
         }
         openArtDetail(x.titulo, x.img, x.tecnica || '', x.fechaTexto || fechaBonita(x.fecha),
@@ -4490,11 +4505,16 @@ function buyCart() {
           var pr = document.createElement('p'); pr.className = 'ig-price';
           if (x.noDisponible) pr.textContent = 'No disponible · versión de una referencia';
           else if (x.noVenta) pr.textContent = 'No a la venta';
-          else if (x.soloPrints !== undefined) pr.textContent = 'Solo prints · Print ' + x.soloPrints + ' €';
-          else {
+          else if (x.soloPrints !== undefined) {
+            pr.innerHTML = 'Solo prints · Print ' +
+              (x.soloPrintsAntes ? '<s>' + x.soloPrintsAntes + ' €</s>' : '') + x.soloPrints + ' €';
+          } else {
             var precio = precioDe(x);
             pr.textContent = (precio === null) ? 'Precio a consultar' : precio + ' €';
-            if (x.precioPrint !== undefined) pr.textContent += ' · Print ' + x.precioPrint + ' €';
+            if (x.precioPrint !== undefined) {
+              pr.innerHTML += ' · Print ' +
+                (x.precioPrintAntes ? '<s>' + x.precioPrintAntes + ' €</s>' : '') + x.precioPrint + ' €';
+            }
           }
           info.appendChild(pr);
           if (!x.noVenta && !x.noDisponible) {
@@ -4547,7 +4567,11 @@ function buyCart() {
               var btn = info.querySelector('.ig-cart');
               if (btn) btn.onclick = function (ev) { ev.stopPropagation(); addToCart(x.titulo, precioCarrito, x.img); };
               var prc = info.querySelector('.ig-price');
-              if (prc) prc.textContent = (precioCarrito === null) ? 'Precio a consultar' : precioCarrito + ' €';
+              if (prc) {
+                if (precioCarrito === null) prc.textContent = 'Precio a consultar';
+                else if (x.precioAntes) prc.innerHTML = '<s>' + x.precioAntes + ' €</s>' + precioCarrito + ' €';
+                else prc.textContent = precioCarrito + ' €';
+              }
             }
             extra.appendChild(card);
             return card;
@@ -4575,7 +4599,7 @@ function buyCart() {
           // Verde, Multiple faces y Mistery look (las obras se quedan donde están)
           printsDePedro.forEach(function (pr) {
             tarjetaExtra(
-              { titulo: pr.titulo, tecnica: pr.tecnica, img: pr.img, fecha: '', precioFijo: pr.precio, instagram: '#prints' },
+              { titulo: pr.titulo, tecnica: pr.tecnica, img: pr.img, fecha: '', precioFijo: pr.precio, precioAntes: pr.precioAntes, instagram: '#prints' },
               'Prints', 'Ver en la sección Prints', '#prints', '', true, pr.precio);
           });
           // Print de la Flamenca (antes «Print de prueba» en su panel)
@@ -4607,8 +4631,8 @@ function buyCart() {
             img.style.cursor = 'pointer';
             img.onclick = function () {
               if (typeof openArtDetail === 'function') {
-                openArtDetail(pr.titulo, pr.img, 'Print', '', 'Print de la obra, reproducción de Pedro Mariscal Sánchez.',
-                  pr.precio, pr.instagram, true, pr.titulo, pr.precio);
+                openArtDetail(pr.titulo, pr.img, 'Print', '', 'Print de la obra, reproducción de Pedro Mariscal Sánchez. Oferta especial por tiempo limitado.',
+                  pr.precio + ' € · Oferta especial por tiempo limitado', pr.instagram, true, pr.titulo, pr.precio);
               }
             };
             card.appendChild(img);
@@ -4616,7 +4640,10 @@ function buyCart() {
             var h = document.createElement('h3'); h.textContent = pr.titulo; info.appendChild(h);
             var p = document.createElement('p'); p.textContent = 'Print de la obra original.'; info.appendChild(p);
             var precio = document.createElement('p'); precio.className = 'pack-price';
-            precio.textContent = pr.precio + ' €'; info.appendChild(precio);
+            precio.innerHTML = (pr.precioAntes ? '<s>' + pr.precioAntes + ' €</s>' : '') + pr.precio + ' €';
+            info.appendChild(precio);
+            var tag = document.createElement('span'); tag.className = 'oferta-tag';
+            tag.textContent = '🎉 Oferta especial por tiempo limitado'; info.appendChild(tag);
             var b = document.createElement('button'); b.className = 'add-cart';
             b.textContent = 'Añadir al carrito';
             b.onclick = function () { addToCart(pr.titulo, pr.precio, pr.img); };
