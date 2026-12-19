@@ -1842,6 +1842,12 @@
 
 
 
+    <section class="antequera-strip" id="antequera-tinta-azul">
+      <h2>Antequera en tinta china azul</h2>
+      <p>Mi serie de Antequera dibujada en tinta china azul: el Dólmen de Menga, la Peña de los Enamorados, El Torcal, la Alcazaba y la Plaza de las Descalzas. Cinco rincones de mi tierra, un solo color.</p>
+      <p style="margin-top:12px;"><a href="#galeria" onclick="return irATintaChina(event)">Ver los dibujos de tinta china</a></p>
+    </section>
+
     <section class="premio-section" id="premio">
       <h2 class="section-title">Ganador</h2>
       <div class="premio-card">
@@ -1897,7 +1903,7 @@
  <section id="prints">
       <h2 class="section-title">Prints</h2>
       <p style="text-align: center;">Reproducciones de mis obras para llevarte un pedacito de ARTEmios contigo.</p>
-      <div class="prints-grid">
+      <div class="prints-grid" id="printsGrid">
       <article class="pack-card">
         <img id="packFoto" src="IMG_0821.jpg" alt="Pack de 4 prints de Antequera en tinta china azul">
         <div class="pack-info">
@@ -4205,7 +4211,9 @@ function buyCart() {
     description,
     price,
     instagramUrl,
-    conCarrito
+    conCarrito,
+    nombreCarrito,
+    precioCarrito
   ) {
 
     document
@@ -4233,7 +4241,7 @@ function buyCart() {
       .textContent =
         (price === null || price === undefined || price === "")
           ? "Precio a consultar"
-          : price + " €";
+          : (typeof price === "string" && isNaN(Number(price)) ? price : price + " €");
 
     var enlaceIg = document.getElementById("detailInstagram");
     if (enlaceIg) {
@@ -4249,8 +4257,8 @@ function buyCart() {
       .onclick = function() {
 
         addToCart(
-          title,
-          price,
+          nombreCarrito || title,
+          (precioCarrito === undefined ? price : precioCarrito),
           image
         );
       };
@@ -4365,6 +4373,55 @@ function buyCart() {
       var packFoto = document.getElementById('packFoto');
       if (packFoto && window.ARTEMIOS_PACK_FOTO) packFoto.src = window.ARTEMIOS_PACK_FOTO;
       var gruposConCarrito = ['Serie de Antequera', 'Pintura y color', 'Blanco y negro y tinta'];
+      // Precios y prints puestos por Pedro (19-12-2026). Se aplican en la web
+      // sin tocar su panel ni sus datos de Supabase.
+      function norm(t) {
+        return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      }
+      var AJUSTES = [
+        { match: 'plaza de las descalzas', precio: 50, print: 10 },
+        { match: 'torcal', precio: 20, print: 10 },
+        { match: 'alcazaba', precio: 20, print: 10 },
+        { match: 'pena de los enamorados', precio: 20, print: 10 },
+        { match: 'dolmen', precio: 20, print: 10 },
+        { match: 'antequera collage', soloPrints: 10 },
+        { match: 'antequera core', precio: 45 },
+        { match: 'from la pena', precio: 20 },
+        { match: 'van gogh', noVenta: true },
+        { exacto: 'acuarela', titulo: 'Playa', precio: 15 },
+        { exacto: 'acrilico y oleo', titulo: 'Fair recreation', precio: 50 },
+        { exacto: 'acrilico', titulo: 'Barco', soloPrints: 10 },
+        { match: 'iris', soloPrints: 8 },
+        { match: 'neptuno', soloPrints: 6 },
+        { match: 'monito', precio: 20 },
+        { match: 'boom', precio: 15 },
+        { match: 'arquitectura clasica', precio: 25 },
+        { match: 'verde', print: 8 },
+        { match: 'multiple faces', print: 9 },
+        { match: 'mistery look', print: 10 },
+        { match: 'mystery look', print: 10 }
+      ];
+      var printsDePedro = []; // {titulo, precio, img, instagram, tecnica}
+      datos.forEach(function (x) {
+        if (x.grupo === 'Premio') return;
+        var n = norm(x.titulo);
+        for (var i = 0; i < AJUSTES.length; i++) {
+          var a = AJUSTES[i];
+          var encaja = a.exacto ? (n === a.exacto) : (n.indexOf(a.match) !== -1);
+          if (!encaja) continue;
+          if (a.titulo) x.titulo = a.titulo;
+          if (a.precio !== undefined) x.precioFijo = a.precio;
+          if (a.noVenta) x.noVenta = true;
+          if (a.soloPrints !== undefined) x.soloPrints = a.soloPrints;
+          var precioPrint = (a.soloPrints !== undefined) ? a.soloPrints : a.print;
+          if (precioPrint !== undefined) {
+            x.precioPrint = precioPrint;
+            printsDePedro.push({ titulo: 'Print de ' + x.titulo, precio: precioPrint,
+              img: x.img, instagram: x.instagram, tecnica: 'Print de ' + x.titulo });
+          }
+          break;
+        }
+      });
       var precios = {}; // título -> precio real de la galería de Supabase, si la obra ya está allí
       var antequeraNocturna = null; // se añade al final de la Serie de Antequera (no va en Tinta china)
 
@@ -4386,16 +4443,26 @@ function buyCart() {
         return Object.prototype.hasOwnProperty.call(precios, x.titulo) ? precios[x.titulo] : null;
       }
       function abrirObra(x, conCarrito) {
-        if (typeof openArtDetail === 'function') {
-          openArtDetail(x.titulo, x.img, x.tecnica || '', x.fechaTexto || fechaBonita(x.fecha),
-            descripcionDe(x), precioDe(x), x.instagram, conCarrito);
+        if (typeof openArtDetail !== 'function') return;
+        var precio = precioDe(x), nombreCarrito, precioCarrito;
+        if (x.noVenta) { precio = 'No a la venta'; conCarrito = false; }
+        else if (x.soloPrints !== undefined) {
+          precio = 'Solo prints · Print ' + x.soloPrints + ' €';
+          nombreCarrito = 'Print de ' + x.titulo; precioCarrito = x.soloPrints; conCarrito = true;
         }
+        openArtDetail(x.titulo, x.img, x.tecnica || '', x.fechaTexto || fechaBonita(x.fecha),
+          descripcionDe(x), precio, x.instagram, conCarrito, nombreCarrito, precioCarrito);
       }
       function botonCarrito(x) {
         var b = document.createElement('button');
         b.className = 'add-cart ig-cart';
-        b.textContent = 'Añadir al carrito';
-        b.onclick = function (ev) { ev.stopPropagation(); addToCart(x.titulo, precioDe(x), x.img); };
+        if (x.soloPrints !== undefined) {
+          b.textContent = 'Añadir print al carrito';
+          b.onclick = function (ev) { ev.stopPropagation(); addToCart('Print de ' + x.titulo, x.soloPrints, x.img); };
+        } else {
+          b.textContent = 'Añadir al carrito';
+          b.onclick = function (ev) { ev.stopPropagation(); addToCart(x.titulo, precioDe(x), x.img); };
+        }
         return b;
       }
       function tarjeta(x, conCarrito) {
@@ -4410,13 +4477,20 @@ function buyCart() {
         var meta = document.createElement('p');
         meta.textContent = [x.tecnica, 'Pedro Mariscal Sánchez'].filter(Boolean).join(' · ');
         info.appendChild(meta);
-        if (conCarrito) {
+        if (conCarrito || x.noVenta || x.soloPrints !== undefined) {
           var pr = document.createElement('p'); pr.className = 'ig-price';
-          var precio = precioDe(x);
-          pr.textContent = (precio === null) ? 'Precio a consultar' : precio + ' €';
+          if (x.noVenta) pr.textContent = 'No a la venta';
+          else if (x.soloPrints !== undefined) pr.textContent = 'Solo prints · Print ' + x.soloPrints + ' €';
+          else {
+            var precio = precioDe(x);
+            pr.textContent = (precio === null) ? 'Precio a consultar' : precio + ' €';
+            if (x.precioPrint !== undefined) pr.textContent += ' · Print ' + x.precioPrint + ' €';
+          }
           info.appendChild(pr);
-          info.appendChild(botonCarrito(x));
-          info.appendChild(document.createElement('br'));
+          if (!x.noVenta) {
+            info.appendChild(botonCarrito(x));
+            info.appendChild(document.createElement('br'));
+          }
         }
         var a = document.createElement('a'); a.href = x.instagram; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.enlaceTexto || 'Ver en Instagram';
         info.appendChild(a); card.appendChild(info);
@@ -4487,6 +4561,13 @@ function buyCart() {
               instagram: 'https://es.wallapop.com/item/4-prints-antequera-alcazaba-torcal-dolmen-pena-1335039621' },
             'Prints', 'Comprar el pack en Wallapop',
             'https://es.wallapop.com/item/4-prints-antequera-alcazaba-torcal-dolmen-pena-1335039621', '30 €', false);
+          // Prints puestos por Pedro: tinta china, collage, Barco, Iris, Neptuno,
+          // Verde, Multiple faces y Mistery look (las obras se quedan donde están)
+          printsDePedro.forEach(function (pr) {
+            tarjetaExtra(
+              { titulo: pr.titulo, tecnica: pr.tecnica, img: pr.img, fecha: '', precioFijo: pr.precio, instagram: '#prints' },
+              'Prints', 'Ver en la sección Prints', '#prints', '', true, pr.precio);
+          });
           // Print de la Flamenca (antes «Print de prueba» en su panel)
           tarjetaExtra(
             { titulo: 'Print de la Flamenca', tecnica: 'Reproducción de la obra Flamenca', img: 'IMG_0821.jpg', fecha: '', precioFijo: 6, instagram: '#prints' },
@@ -4506,6 +4587,33 @@ function buyCart() {
               });
             });
           }
+        }
+        var printsGrid = document.getElementById('printsGrid');
+        if (printsGrid && !printsGrid.dataset.completo) {
+          printsGrid.dataset.completo = '1';
+          printsDePedro.forEach(function (pr) {
+            var card = document.createElement('article'); card.className = 'pack-card';
+            var img = document.createElement('img'); img.src = pr.img; img.alt = pr.titulo; img.loading = 'lazy';
+            img.style.cursor = 'pointer';
+            img.onclick = function () {
+              if (typeof openArtDetail === 'function') {
+                openArtDetail(pr.titulo, pr.img, 'Print', '', 'Print de la obra, reproducción de Pedro Mariscal Sánchez.',
+                  pr.precio, pr.instagram, true, pr.titulo, pr.precio);
+              }
+            };
+            card.appendChild(img);
+            var info = document.createElement('div'); info.className = 'pack-info';
+            var h = document.createElement('h3'); h.textContent = pr.titulo; info.appendChild(h);
+            var p = document.createElement('p'); p.textContent = 'Print de la obra original.'; info.appendChild(p);
+            var precio = document.createElement('p'); precio.className = 'pack-price';
+            precio.textContent = pr.precio + ' €'; info.appendChild(precio);
+            var b = document.createElement('button'); b.className = 'add-cart';
+            b.textContent = 'Añadir al carrito';
+            b.onclick = function () { addToCart(pr.titulo, pr.precio, pr.img); };
+            info.appendChild(b);
+            card.appendChild(info);
+            printsGrid.appendChild(card);
+          });
         }
         if (typeof filtrarCategoria === 'function' && typeof categoriaActual !== 'undefined' && categoriaActual !== 'Todas') {
           filtrarCategoria(categoriaActual);
