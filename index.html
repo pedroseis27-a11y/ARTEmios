@@ -1253,25 +1253,28 @@
     header { flex-wrap: wrap; gap: 10px 14px; padding: 14px 5%; }
     header nav { display: flex; gap: 18px; flex-wrap: wrap; }
     header nav a { color: #625541; text-decoration: none; font-weight: bold; }
-    header nav a:hover { color: #2f4f7f; }
+    header nav a:hover { color: #756246; }
     .logo { font-size: 26px; letter-spacing: .5px; }
     .cart-button { white-space: nowrap; }
     .admin-button { font-size: 13px; padding: 7px 12px; opacity: .85; }
-    .hero { padding: 48px 6% 56px; }
-    .hero-grid { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 1.05fr .95fr; gap: 36px; align-items: center; text-align: left; }
+    .hero { display: block; padding: 48px 6% 56px; }
+    html, body { overflow-x: hidden; max-width: 100%; }
+    img { max-width: 100%; }
+    .hero-grid, .hero-content, .hero-figure, .antequera-strip { min-width: 0; }
+    .hero-grid { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); gap: 36px; align-items: center; text-align: left; }
     .hero h1 { font-size: clamp(44px, 8vw, 76px); line-height: 1.02; margin-bottom: 14px; }
     .hero .hero-sub { font-size: clamp(18px, 2.6vw, 23px); color: #625541; margin-bottom: 18px; }
     .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 24px; }
     .hero-badges span { background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 999px; padding: 6px 12px; font-size: 14px; color: #625541; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    .hero-actions .button-secondary { color: #2f4f7f; font-weight: bold; text-decoration: none; border: 2px solid #2f4f7f; border-radius: 999px; padding: 10px 18px; background: #fffdf8; }
+    .hero-actions .button-secondary { color: #756246; font-weight: bold; text-decoration: none; border: 2px solid #756246; border-radius: 999px; padding: 10px 18px; background: #fffdf8; }
     .hero-figure { margin: 0; }
     .hero-figure img { width: 100%; max-height: 560px; object-fit: cover; object-position: center top; border-radius: 18px; box-shadow: 0 18px 40px rgba(70,60,45,.22); display: block; }
     .hero-figure figcaption { text-align: center; color: #8a8377; font-size: 14px; margin-top: 10px; }
-    .antequera-strip { max-width: 1080px; margin: 34px auto 0; background: #2f4f7f; color: #fff; border-radius: 18px; padding: 24px 26px; text-align: left; }
-    .antequera-strip h2 { color: #fff; margin-bottom: 8px; font-size: 26px; }
-    .antequera-strip p { color: #e8eef7; }
-    .antequera-strip a { color: #fff; font-weight: bold; }
+    .antequera-strip { width: 100%; max-width: 1080px; margin: 34px auto 0; background: #fffdf8; color: #3f3a32; border: 1px solid #ddd5c7; border-radius: 18px; padding: 24px 26px; text-align: left; box-shadow: 0 10px 28px rgba(70,60,45,.10); }
+    .antequera-strip h2 { color: #756246; margin-bottom: 8px; font-size: 26px; }
+    .antequera-strip p { color: #625541; }
+    .antequera-strip a { color: #756246; font-weight: bold; }
     .how-to-buy { max-width: 900px; margin: 28px auto 0; background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 16px; padding: 22px 24px; text-align: left; }
     .how-to-buy h3 { color: #625541; margin-bottom: 10px; }
     .how-to-buy ol { margin-left: 20px; }
@@ -1279,7 +1282,7 @@
     .pack-card img { width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover; }
     .pack-info { padding: 22px; }
     .pack-info h3 { font-size: 24px; color: #3f3a32; margin-bottom: 8px; }
-    .pack-price { font-size: 26px; font-weight: bold; color: #2f4f7f; margin: 12px 0; }
+    .pack-price { font-size: 26px; font-weight: bold; color: #756246; margin: 12px 0; }
     .pack-info a.button { display: inline-block; }
     .art-card img { width: 100%; aspect-ratio: 4/5; object-fit: cover; object-position: center top; display: block; }
     .art-info .technique, .art-info .date { color: #8a8377; }
@@ -1292,7 +1295,10 @@
     .cart-panel { max-width: 92vw; }
     @media (max-width: 760px) {
       header nav { display: none; }
-      .hero-grid { grid-template-columns: 1fr; text-align: center; }
+      .hero { padding: 36px 5% 44px; }
+      .hero-grid { grid-template-columns: minmax(0,1fr); text-align: center; }
+      .hero h1 { font-size: clamp(38px, 11vw, 54px); letter-spacing: 1px; overflow-wrap: break-word; }
+      .antequera-strip { padding: 20px; }
       .hero-badges, .hero-actions { justify-content: center; }
       .antequera-strip { text-align: center; }
       section[id] { scroll-margin-top: 84px; }
