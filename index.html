@@ -1265,7 +1265,12 @@
     .hero h1 { font-size: clamp(44px, 8vw, 76px); line-height: 1.02; margin-bottom: 14px; }
     .hero .hero-sub { font-size: clamp(18px, 2.6vw, 23px); color: #625541; margin-bottom: 18px; }
     .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 24px; }
-    .hero-badges span { background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 999px; padding: 6px 12px; font-size: 14px; color: #625541; }
+    .hero-badges span, .hero-badges a { background: #fffdf8; border: 1px solid #ddd5c7; border-radius: 999px; padding: 6px 12px; font-size: 14px; color: #625541; text-decoration: none; cursor: pointer; transition: all .25s ease; }
+    .hero-badges a:hover { background: #756246; color: #fffdf8; border-color: #756246; transform: translateY(-2px); }
+    #tinta-china, #urban-sketchers { scroll-margin-top: 96px; }
+    @media (max-width: 760px) { #tinta-china, #urban-sketchers { scroll-margin-top: 84px; } }
+    .extra-card { display: none; }
+    .extra-card .ig-info a { display: inline-block; margin-top: 8px; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .hero-actions .button-secondary { color: #756246; font-weight: bold; text-decoration: none; border: 2px solid #756246; border-radius: 999px; padding: 10px 18px; background: #fffdf8; }
     .hero-figure { margin: 0; }
@@ -1489,6 +1494,9 @@
   <option value="Pintura">Pintura</option>
   <option value="Blanco y negro">Blanco y negro</option>
   <option value="Digital">Digital</option>
+  <option value="Tinta china">Tinta china</option>
+  <option value="Urban Sketchers">Urban Sketchers</option>
+  <option value="Prints">Prints</option>
 </select>
 
   <input type="text" id="obraFecha" placeholder="Fecha">
@@ -1767,9 +1775,9 @@
         <h1>ARTEmios</h1>
         <p class="hero-sub">Soy <strong>Pedro Mariscal Sánchez</strong>, artista de Antequera. Pinto mi tierra en tinta china azul, acuarela, óleo y rotuladores acrílicos.</p>
         <div class="hero-badges">
-          <span>2º Premio PINTCA colegios 2026</span>
-          <span>Serie de Antequera en tinta china</span>
-          <span>Urban Sketchers</span>
+          <a href="#premio">2º Premio PINTCA colegios 2026</a>
+          <a href="#tinta-china">Serie de Antequera en tinta china</a>
+          <a href="#urban-sketchers">Urban Sketchers</a>
         </div>
         <div class="hero-actions">
           <a href="#galeria" class="button">Explorar galería</a>
@@ -1781,7 +1789,7 @@
         <figcaption>Flamenca — acrílico y óleo</figcaption>
       </figure>
     </div>
-    <div class="antequera-strip">
+    <div class="antequera-strip" id="tinta-china">
       <h2>Antequera en tinta china azul</h2>
       <p>Mi serie sobre Antequera: el Dólmen de Menga, la Peña de los Enamorados, El Torcal, la Alcazaba y la Plaza de las Descalzas. Cinco dibujos, una misma tinta azul y mucha Antequera. Puedes verla en <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">mi Instagram</a> y llevarte el pack de prints en la sección de <a href="#prints">Prints</a>.</p>
     </div>
@@ -1812,10 +1820,14 @@
   <button onclick="filtrarCategoria('Pintura')">Pintura</button>
   <button onclick="filtrarCategoria('Blanco y negro')">Blanco y negro</button>
   <button onclick="filtrarCategoria('Digital')">Digital</button>
+  <button onclick="filtrarCategoria('Tinta china')">Tinta china</button>
+  <button onclick="filtrarCategoria('Urban Sketchers')">Urban Sketchers</button>
+  <button onclick="filtrarCategoria('Prints')">Prints</button>
 </div>
       <div class="gallery" id="galleryContainer">
 
-      </div> 
+      </div>
+      <div class="gallery" id="galleryExtra" style="margin-top:22px;"></div>
     </section>
 
 
@@ -1919,28 +1931,27 @@ registrarVisita();
 comprobarSupabase();
  function filtrarCategoria(categoria) {
   const obras = document.querySelectorAll(".art-card");
+  const extras = document.querySelectorAll(".extra-card");
   const botones = document.querySelectorAll(".category-filters button");
 
   botones.forEach(boton => {
-    boton.classList.remove("active");
-  });
-
-  botones.forEach(boton => {
-    if (boton.textContent.trim() === categoria) {
-      boton.classList.add("active");
-    }
+    boton.classList.toggle("active", boton.textContent.trim() === categoria);
   });
 
   obras.forEach(obra => {
-    if (categoria === "Todas") {
-      obra.style.display = "";
-      return;
-    }
+    if (categoria === "Todas") { obra.style.display = ""; return; }
+    const cat = (obra.dataset.categoria || "").toLowerCase();
+    const tec = (obra.dataset.tecnica || "").toLowerCase();
+    const nom = (obra.dataset.nombre || "").toLowerCase();
+    let mostrar = cat === categoria.toLowerCase();
+    if (categoria === "Tinta china") mostrar = mostrar || tec.includes("tinta china") || tec.includes("tinta");
+    if (categoria === "Urban Sketchers") mostrar = mostrar || tec.includes("urban") || nom.includes("urban");
+    if (categoria === "Prints") mostrar = mostrar || cat === "prints";
+    obra.style.display = mostrar ? "" : "none";
+  });
 
-    const categoriaObra = obra.dataset.categoria;
-
-    obra.style.display =
-      categoriaObra === categoria ? "" : "none";
+  extras.forEach(card => {
+    card.style.display = (card.dataset.categoria === categoria) ? "block" : "none";
   });
 }
 
@@ -1988,6 +1999,8 @@ data.forEach(obra => {
   const card = document.createElement("article");
   card.className = "art-card";
   card.dataset.categoria = obra.categoria;
+  card.dataset.tecnica = obra.tecnica || "";
+  card.dataset.nombre = obra.nombre || "";
 
   card.innerHTML = `
     <img loading="lazy" src="${obra.imagen}" alt="${tituloBonito(obra.nombre)}"
@@ -4228,6 +4241,8 @@ function buyCart() {
         var lista = datos.filter(function (x) { return x.grupo === grupo; });
         if (!lista.length) return;
         var sec = document.createElement('div'); sec.className = 'ig-group';
+        if (grupo === 'Urban Sketchers y quedadas') sec.id = 'urban-sketchers';
+        if (grupo === 'Serie de Antequera') sec.id = 'serie-antequera';
         var h = document.createElement('h3'); h.textContent = grupo; sec.appendChild(h);
         var grid = document.createElement('div'); grid.className = 'ig-grid';
         lista.forEach(function (x) {
@@ -4243,6 +4258,54 @@ function buyCart() {
         });
         sec.appendChild(grid); cont.appendChild(sec);
       });
+      // Tarjetas extra de la Galería: Tinta china, Urban Sketchers y Prints
+      var extra = document.getElementById('galleryExtra');
+      if (extra) {
+        function tarjetaExtra(x, categoria, enlaceTexto, enlaceUrl, precio) {
+          var card = document.createElement('article');
+          card.className = 'ig-card extra-card';
+          card.dataset.categoria = categoria;
+          var img = document.createElement('img'); img.src = x.img; img.alt = x.titulo; img.loading = 'lazy'; card.appendChild(img);
+          var info = document.createElement('div'); info.className = 'ig-info';
+          var t = document.createElement('h4'); t.textContent = x.titulo; info.appendChild(t);
+          var meta = document.createElement('p');
+          meta.textContent = [x.tecnica, 'Pedro Mariscal Sánchez'].filter(Boolean).join(' · ');
+          info.appendChild(meta);
+          if (precio) { var pr = document.createElement('p'); pr.className = 'pack-price'; pr.textContent = precio; info.appendChild(pr); }
+          var a = document.createElement('a'); a.href = enlaceUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = enlaceTexto;
+          info.appendChild(a); card.appendChild(info); extra.appendChild(card);
+          return card;
+        }
+        datos.forEach(function (x) {
+          var tec = (x.tecnica || '').toLowerCase();
+          if (x.grupo === 'Serie de Antequera' && tec.indexOf('tinta china') !== -1) {
+            tarjetaExtra(x, 'Tinta china', 'Ver en Instagram', x.instagram);
+          } else if (tec.indexOf('tinta') !== -1 && x.grupo !== 'Premio') {
+            tarjetaExtra(x, 'Tinta china', 'Ver en Instagram', x.instagram);
+          }
+          if (x.grupo === 'Urban Sketchers y quedadas') {
+            tarjetaExtra(x, 'Urban Sketchers', 'Ver en Instagram', x.instagram);
+          }
+        });
+        var collage = datos.filter(function (x) { return x.titulo === 'Prints Antequera collage'; })[0];
+        if (collage) {
+          tarjetaExtra({ titulo: 'Pack de 4 prints de Antequera', tecnica: 'Tinta china azul · 10,5 × 14,8 cm cada uno', img: collage.img },
+            'Prints', 'Comprar el pack en Wallapop',
+            'https://es.wallapop.com/item/4-prints-antequera-alcazaba-torcal-dolmen-pena-1335039621', '30 €');
+        }
+        // Prints que Pedro gestione desde su panel (Supabase), si los hay
+        if (window.supabaseClient || typeof supabaseClient !== 'undefined') {
+          supabaseClient.from('prints').select('*').order('orden', { ascending: true }).then(function (res) {
+            if (res.error || !res.data) return;
+            res.data.forEach(function (pr) {
+              if (!pr.nombre || pr.nombre.trim().toLowerCase() === 'print de prueba') return;
+              if ((pr.stock !== undefined && pr.stock !== null && Number(pr.stock) <= 0)) return;
+              tarjetaExtra({ titulo: pr.nombre, tecnica: pr.descripcion || 'Print', img: pr.imagen },
+                'Prints', 'Ver en la sección Prints', '#prints', pr.precio ? pr.precio + ' €' : '');
+            });
+          });
+        }
+      }
     })();
   </script>
 </body>
