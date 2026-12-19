@@ -3,6 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // La web se abre siempre arriba del todo (cabecera ARTEmios y portada),
+    // no donde se quedó la visita anterior ni en una ancla guardada.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (window.location.hash) {
+      history.replaceState(null, document.title, window.location.pathname + window.location.search);
+    }
+    window.scrollTo(0, 0);
+    var usuarioYaSeMovio = false;
+    ['pointerdown', 'touchmove', 'wheel', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, function () { usuarioYaSeMovio = true; }, { passive: true, once: true });
+    });
+    function arribaDelTodo() { if (!usuarioYaSeMovio) window.scrollTo(0, 0); }
+    document.addEventListener('DOMContentLoaded', arribaDelTodo);
+    window.addEventListener('load', arribaDelTodo);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) window.scrollTo(0, 0); });
+  </script>
  <title>ARTEmios — Pedro Mariscal Sánchez, artista de Antequera</title>
   <meta name="description" content="ARTEmios: obras de Pedro Mariscal Sánchez, artista de Antequera. Acuarela, tinta china, óleo y rotuladores acrílicos. Serie de Antequera en tinta china azul y 2º Premio PINTCA colegios 2026.">
 
@@ -1327,6 +1344,8 @@
     .ig-price { color: #756246 !important; font-weight: bold; margin: 8px 0; }
     .ig-cart { margin-top: 10px; }
     .how-to-buy-top { margin-top: 26px; }
+    .how-to-buy-gallery { margin: 0 auto 34px; }
+    .how-to-buy-gallery p { margin: 0; }
     .detail-instagram { display: inline-block; margin-top: 14px; color: #756246; font-weight: bold; }
     @media (max-width: 760px) { .premio-card { grid-template-columns: minmax(0,1fr); text-align: center; } }
   </style>
@@ -1782,8 +1801,8 @@
         <p class="hero-sub">Soy <strong>Pedro Mariscal Sánchez</strong>, artista de Antequera. Pinto mi tierra en tinta china azul, acuarela, óleo y rotuladores acrílicos.</p>
         <div class="hero-badges">
           <a href="#premio">2º Premio PINTCA colegios 2026</a>
-          <a href="#tinta-china">Serie de Antequera en tinta china</a>
-          <a href="#urban-sketchers">Urban Sketchers</a>
+          <a href="#galeria" onclick="return irATintaChina(event)">Serie de Antequera en tinta china</a>
+          <a href="#urban-sketchers" onclick="return irAUrbanSketchers(event)">Urban Sketchers</a>
         </div>
         <div class="hero-actions">
           <a href="#galeria" class="button">Explorar galería</a>
@@ -1825,6 +1844,11 @@
         </div>
       </div>
     </section>
+
+    <div class="how-to-buy how-to-buy-gallery">
+      <h3>Cómo comprar una obra</h3>
+      <p>Elige la obra y añádela al carrito, pulsa «Pedir por WhatsApp» y hablamos para cerrar el pago y el envío. Sin pago online: todo hablando conmigo. Si pone «Precio a consultar», añádela igual y te digo el precio por WhatsApp.</p>
+    </div>
 
     <section id="galeria">
 
@@ -1954,7 +1978,9 @@ registrarVisita();
 }
 
 comprobarSupabase();
+ var categoriaActual = "Todas";
  function filtrarCategoria(categoria) {
+  categoriaActual = categoria;
   const obras = document.querySelectorAll(".art-card");
   const extras = document.querySelectorAll(".extra-card");
   const botones = document.querySelectorAll(".category-filters button");
@@ -1979,6 +2005,34 @@ comprobarSupabase();
     card.style.display = (card.dataset.categoria === categoria) ? "block" : "none";
   });
 }
+
+ function irATintaChina(event) {
+  if (event) event.preventDefault();
+  filtrarCategoria('Tinta china');
+  var g = document.getElementById('galeria');
+  if (g) g.scrollIntoView({ behavior: 'smooth' });
+  return false;
+ }
+ function irAUrbanSketchers(event) {
+  if (event) event.preventDefault();
+  var destino = document.getElementById('urban-sketchers');
+  if (destino) { destino.scrollIntoView({ behavior: 'smooth' }); return false; }
+  // Si el grupo aún no se ha pintado, espera un poco y reintenta;
+  // si no aparece, muestra sus dibujos en la Galería con el filtro.
+  var intentos = 0;
+  var espera = setInterval(function () {
+    intentos++;
+    var d = document.getElementById('urban-sketchers');
+    if (d) { clearInterval(espera); d.scrollIntoView({ behavior: 'smooth' }); }
+    else if (intentos >= 20) {
+      clearInterval(espera);
+      filtrarCategoria('Urban Sketchers');
+      var g = document.getElementById('galeria');
+      if (g) g.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, 150);
+  return false;
+ }
 
 function tituloBonito(nombre) {
   const correcciones = {
@@ -2053,6 +2107,8 @@ data.forEach(obra => {
 
   gallery.appendChild(card);
 });
+  // Si ya había un filtro elegido (p. ej. Tinta china desde la etiqueta), se mantiene
+  if (typeof categoriaActual !== "undefined" && categoriaActual !== "Todas") filtrarCategoria(categoriaActual);
 }
 
 cargarObrasDesdeSupabase();
@@ -4413,7 +4469,12 @@ function buyCart() {
             });
           }
         }
+        if (typeof filtrarCategoria === 'function' && typeof categoriaActual !== 'undefined' && categoriaActual !== 'Todas') {
+          filtrarCategoria(categoriaActual);
+        }
       }
+
+      // (el filtro elegido se reaplica dentro de pintar al terminar)
 
       // Precios reales: si una obra de Instagram ya está en su galería, se usa ese precio
       if (typeof supabaseClient !== 'undefined') {
