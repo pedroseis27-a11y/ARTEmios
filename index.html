@@ -2120,8 +2120,11 @@ gallery.innerHTML = "";
 
 data.forEach(obra => {
   // Quitadas de la web por Pedro (20 y 21-12-2026); siguen en su panel de administración
-  if (["joker", "demogorgon", "medusa", "spiderman", "representación del cuerpo humano", "representacion del cuerpo humano", "cuerpo humano"].includes((obra.nombre || "").trim().toLowerCase())) return;
+  if (["joker", "demogorgon", "medusa", "spiderman", "representación del cuerpo humano", "representacion del cuerpo humano", "cuerpo humano", "angel guardián, no te dejes engañar", "angel guardian, no te dejes enganar", "ángel guardián, no te dejes engañar", "monini"].includes((obra.nombre || "").trim().toLowerCase())) return;
   const esFlamenca = tituloBonito(obra.nombre) === "Flamenca";
+  // No disponibles por Pedro (21-12-2026): visibles, sin compra
+  const esNoDisponible = esFlamenca || ["sinking", "rickyeinstein", "rickieinstein", "jesus christ", "jesús", "jesus", "greece", "look at that", "spooky", "hammer"].includes((obra.nombre || "").trim().toLowerCase());
+  const etiquetaNoDisponible = esFlamenca ? "No disponible · versión de una referencia" : "No disponible";
   const card = document.createElement("article");
   card.className = "art-card";
   card.dataset.categoria = obra.categoria;
@@ -2130,7 +2133,7 @@ data.forEach(obra => {
 
   card.innerHTML = `
     <img loading="lazy" src="${obra.imagen}" alt="${tituloBonito(obra.nombre)}"
-      onclick="openArtDetail('${tituloBonito(obra.nombre)}', this.src, '${fichaBonita(obra.tecnica)}', '${fichaBonita(obra.fecha)}', '${obra.descripcion}', ${esFlamenca ? "'No disponible · versión de una referencia', '', false" : obra.precio})">
+      onclick="openArtDetail('${tituloBonito(obra.nombre)}', this.src, '${fichaBonita(obra.tecnica)}', '${fichaBonita(obra.fecha)}', '${obra.descripcion}', ${esNoDisponible ? "'" + etiquetaNoDisponible + "', '', false" : obra.precio})">
 
     <div class="view-art">Ver obra</div>
 
@@ -2139,15 +2142,15 @@ data.forEach(obra => {
       <p>Por Pedro Mariscal Sánchez</p>
       <p class="technique">${fichaBonita(obra.tecnica)}</p>
       <p class="date">${fichaBonita(obra.fecha)}</p>
-      <p class="price">${esFlamenca ? "No disponible · versión de una referencia" : obra.precio + " €"}</p>
+      <p class="price">${esNoDisponible ? etiquetaNoDisponible : obra.precio + " €"}</p>
 
-      <p class="availability ${esFlamenca ? "sold" : "available"}">
-        ${esFlamenca ? "No disponible" : "Disponible"}
+      <p class="availability ${esNoDisponible ? "sold" : "available"}">
+        ${esNoDisponible ? "No disponible" : "Disponible"}
       </p>
 
-      <button class="add-cart" ${esFlamenca ? "disabled" : ""}
+      <button class="add-cart" ${esNoDisponible ? "disabled" : ""}
         onclick="addToCart('${tituloBonito(obra.nombre)}', ${obra.precio}, '${obra.imagen}')">
-        ${esFlamenca ? "No disponible" : "Añadir al carrito"}
+        ${esNoDisponible ? "No disponible" : "Añadir al carrito"}
       </button>
     </div>
   `;
@@ -3926,7 +3929,7 @@ document.getElementById("adminPanel").style.display = "block";
 
   let cart = JSON.parse(localStorage.getItem("artemiosCart")) || [];
   // La Flamenca y su print no se venden (versión de una referencia)
-  cart = cart.filter(item => !["Flamenca", "Print de la Flamenca", "Joker", "Demogorgon", "Medusa", "Spiderman", "Representación del cuerpo humano"].includes(item.name));
+  cart = cart.filter(item => !["Flamenca", "Print de la Flamenca", "Joker", "Demogorgon", "Medusa", "Spiderman", "Representación del cuerpo humano", "Sinking", "sinking", "Rickieinstein", "Rickyeinstein", "Jesús", "Jesus Christ", "Greece", "Greece print", "Print de Greece", "Look at that", "Spooky", "Hammer", "Ángel guardián, no te dejes engañar", "Angel guardián, no te dejes engañar", "Monini"].includes((item.name || "").trim()));
   // Oferta especial por tiempo limitado: los prints sueltos del carrito, a 5 €
   cart.forEach(item => {
     if (item.name && item.name.indexOf("Print de ") === 0) item.price = 5;
@@ -3970,7 +3973,7 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
   }
 
   function addToCart(name, price, image) {
-    if (name === "Flamenca" || name === "Print de la Flamenca") {
+    if (["Flamenca", "Print de la Flamenca", "Sinking", "sinking", "Rickieinstein", "Rickyeinstein", "Jesús", "Jesus Christ", "Greece", "Greece print", "Print de Greece", "Look at that", "Spooky", "Hammer", "Ángel guardián, no te dejes engañar", "Angel guardián, no te dejes engañar", "Monini"].includes((name || "").trim())) {
       alert("Esta obra no está disponible. 🎨");
       return;
     }
@@ -4690,6 +4693,7 @@ function buyCart() {
                 var nombre = pr.nombre.trim();
                 if (nombre.toLowerCase() === 'print de prueba') return;
                 if (nombre.toLowerCase() === 'print de la flamenca') return;
+                if (nombre.toLowerCase() === 'greece print' || nombre.toLowerCase() === 'print de greece') return; // Greece no disponible (21-12-2026)
                 if (pr.stock !== undefined && pr.stock !== null && Number(pr.stock) <= 0) return;
                 tarjetaExtra({ titulo: nombre, tecnica: pr.descripcion || 'Print', img: pr.imagen, fecha: '', instagram: '#prints' },
                   'Prints', 'Ver en la sección Prints', '#prints', pr.precio ? pr.precio + ' €' : '', false);
@@ -4742,6 +4746,12 @@ function buyCart() {
               var titulo = typeof tituloBonito === 'function' ? tituloBonito(o.nombre) : o.nombre;
               if (o.nombre && o.precio !== null && o.precio !== undefined) {
                 precios[titulo] = Number(o.precio);
+              }
+              if (titulo === 'Romería hacia la Peña' && o.imagen &&
+                  !printsDePedro.some(function (pr) { return pr.titulo === 'Print de Romería hacia la Peña'; })) {
+                // Print añadido por Pedro (21-12-2026), en oferta a 5 €
+                printsDePedro.push({ titulo: 'Print de Romería hacia la Peña', precio: 5, precioAntes: null,
+                  img: o.imagen, instagram: '#prints', tecnica: 'Print de Romería hacia la Peña' });
               }
               if (titulo === 'Antequera nocturna' && o.imagen) {
                 antequeraNocturna = {
