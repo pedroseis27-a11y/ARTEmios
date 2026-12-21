@@ -1810,9 +1810,9 @@
 </button>
   <nav>
       <a href="#inicio">Inicio</a>
+      <a href="#premio">Premio</a>
       <a href="#instagram">Obras de Instagram</a>
       <a href="#galeria">Galería</a>
-      <a href="#premio">Premio</a>
       <a href="#prints">Prints</a>
       <a href="#sobre">Sobre mí</a>
       <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">Instagram</a>
@@ -1861,12 +1861,6 @@
       <p style="margin-top:12px;"><a href="#galeria" onclick="return irATintaChina(event)">Ver los dibujos de tinta china</a></p>
     </section>
 
-<section id="instagram">
-      <h2 class="section-title">Obras de mi Instagram</h2>
-      <p style="text-align:center; max-width:760px; margin:0 auto 36px; color:#625541;">Todas mis fotos de <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">@artemios.web</a>, cada una en su sitio. Si te gusta alguna, escríbeme por WhatsApp y lo hablamos.</p>
-      <div id="igGrupos"></div>
-    </section>
-
     <section class="premio-section" id="premio">
       <h2 class="section-title">Ganador</h2>
       <div class="premio-card">
@@ -1886,6 +1880,13 @@
         </div>
       </div>
     </section>
+
+<section id="instagram">
+      <h2 class="section-title">Obras de mi Instagram</h2>
+      <p style="text-align:center; max-width:760px; margin:0 auto 36px; color:#625541;">Todas mis fotos de <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">@artemios.web</a>, cada una en su sitio. Si te gusta alguna, escríbeme por WhatsApp y lo hablamos.</p>
+      <div id="igGrupos"></div>
+    </section>
+
 
     <div class="how-to-buy how-to-buy-gallery">
       <h3>Cómo comprar una obra</h3>
@@ -2118,8 +2119,8 @@ const gallery = document.getElementById("galleryContainer");
 gallery.innerHTML = "";
 
 data.forEach(obra => {
-  // Quitadas de la web por Pedro (20-12-2026); siguen en su panel de administración
-  if (["joker", "demogorgon", "medusa"].includes((obra.nombre || "").trim().toLowerCase())) return;
+  // Quitadas de la web por Pedro (20 y 21-12-2026); siguen en su panel de administración
+  if (["joker", "demogorgon", "medusa", "spiderman", "representación del cuerpo humano", "representacion del cuerpo humano", "cuerpo humano"].includes((obra.nombre || "").trim().toLowerCase())) return;
   const esFlamenca = tituloBonito(obra.nombre) === "Flamenca";
   const card = document.createElement("article");
   card.className = "art-card";
@@ -3925,7 +3926,7 @@ document.getElementById("adminPanel").style.display = "block";
 
   let cart = JSON.parse(localStorage.getItem("artemiosCart")) || [];
   // La Flamenca y su print no se venden (versión de una referencia)
-  cart = cart.filter(item => !["Flamenca", "Print de la Flamenca", "Joker", "Demogorgon", "Medusa"].includes(item.name));
+  cart = cart.filter(item => !["Flamenca", "Print de la Flamenca", "Joker", "Demogorgon", "Medusa", "Spiderman", "Representación del cuerpo humano"].includes(item.name));
   // Oferta especial por tiempo limitado: los prints sueltos del carrito, a 5 €
   cart.forEach(item => {
     if (item.name && item.name.indexOf("Print de ") === 0) item.price = 5;
@@ -4432,8 +4433,10 @@ function buyCart() {
     (function () {
       var datos = (window.ARTEMIOS_INSTAGRAM || []).filter(function (x) {
         var t = (x.titulo || '').toLowerCase();
-        // Quitadas por Pedro (20-12-2026): la ruta a caballo y el ColaCao
-        return t.indexOf('caballo') === -1 && t.indexOf('colacao') === -1;
+        // Quitadas por Pedro (20 y 21-12-2026): ruta a caballo, ColaCao,
+        // Spiderman y Representación del cuerpo humano
+        return t.indexOf('caballo') === -1 && t.indexOf('colacao') === -1 &&
+          t.indexOf('spiderman') === -1 && t.indexOf('cuerpo humano') === -1;
       });
       // Quedada de Urban Sketchers en la Plaza de las Descalzas (foto de Pedro, diciembre 2026)
       datos.unshift({ titulo: 'Quedada en la Plaza de las Descalzas', grupo: 'Urban Sketchers y quedadas',
@@ -4592,6 +4595,22 @@ function buyCart() {
         if (cont && !cont.children.length) {
           orden.forEach(function (grupo) {
             var lista = datos.filter(function (x) { return x.grupo === grupo; });
+            // Orden pedido por Pedro (21-12-2026): Iris primera en color;
+            // en blanco y negro: Neptuno, Mistery look, Multiple faces, Verde
+            var prioridad = grupo === 'Pintura y color' ? ['iris'] :
+              grupo === 'Blanco y negro y tinta' ? ['neptuno', 'mistery look', 'multiple faces', 'verde'] : [];
+            if (prioridad.length) {
+              lista = lista.slice().sort(function (a, b) {
+                function pos(x) {
+                  var t = (x.titulo || '').toLowerCase();
+                  for (var i = 0; i < prioridad.length; i++) {
+                    if (prioridad[i] === 'verde' ? t.trim() === 'verde' : t.indexOf(prioridad[i]) !== -1) return i;
+                  }
+                  return prioridad.length;
+                }
+                return pos(a) - pos(b);
+              });
+            }
             // Antequera nocturna cierra la Serie de Antequera, como última obra del grupo
             if (grupo === 'Serie de Antequera' && antequeraNocturna &&
                 !lista.some(function (x) { return x.titulo === 'Antequera nocturna'; })) {
