@@ -1447,7 +1447,28 @@
     @media (max-width: 760px) {
       .add-cart, .detail-cart-button { min-height: 48px; padding: 12px 16px; font-size: 15px; }
     }
-  </style>
+  
+/* RESEÑAS */
+.resenas-section{max-width:900px;margin:0 auto;padding:20px}
+.resenas-intro{text-align:center;color:#625541;max-width:700px;margin:0 auto 24px}
+.resenas-gancho{background:#f3ead9;border:1px solid #d8c9a8;border-radius:16px;padding:16px;text-align:center;font-weight:700;color:#5e503b;margin:0 auto 24px;max-width:700px}
+.resena-form{background:#fffaf0;border:1px solid #e2d5b8;border-radius:20px;padding:22px;display:grid;gap:14px;box-shadow:0 4px 18px rgba(94,80,59,.08)}
+.resena-form label{font-weight:700;color:#5e503b}
+.resena-form input[type=text],.resena-form textarea{width:100%;box-sizing:border-box;padding:14px;border:1px solid #cbbd9c;border-radius:12px;font:inherit;background:#fff;color:#3d3425}
+.resena-estrellas{display:flex;gap:6px}
+.resena-estrella{background:none;border:none;font-size:38px;line-height:1;cursor:pointer;color:#d8c9a8;padding:4px;min-width:48px;min-height:48px}
+.resena-estrella.activa{color:#d99a16}
+.resena-enviar{min-height:52px;border:none;border-radius:999px;background:#756246;color:#fff8ea;font:inherit;font-weight:800;cursor:pointer;padding:14px 20px}
+.resena-enviar:active{transform:translateY(1px)}
+.resena-gracias{display:none;background:#eef5e6;border:1px solid #b9d1a3;border-radius:16px;padding:18px;text-align:center;color:#41512f}
+.resenas-vacio{text-align:center;color:#625541;padding:18px}
+.codigo-descuento{display:grid;gap:8px;margin:14px 0}
+.codigo-descuento label{font-weight:700;color:#5e503b}
+.codigo-descuento-fila{display:flex;gap:8px}
+.codigo-descuento input{flex:1;min-width:0;padding:12px;border:1px solid #cbbd9c;border-radius:12px;font:inherit;text-transform:uppercase}
+.codigo-descuento button{padding:12px 16px;border:none;border-radius:999px;background:#756246;color:#fff8ea;font:inherit;font-weight:800;cursor:pointer;min-height:48px}
+#mensajeDescuento{margin:0;font-size:.95em}
+</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link
   rel="stylesheet"
@@ -1852,6 +1873,7 @@
   <a href="#inicio" onclick="toggleMenu()">Inicio</a>
   <a href="#galeria" onclick="toggleMenu()">Galería</a>
   <a href="#prints" onclick="toggleMenu()">Prints</a>
+  <a href="#resenas" onclick="toggleMenu()">Reseñas</a>
   <a href="#sobre" onclick="toggleMenu()">Sobre mí</a>
 <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">Instagram</a>
 <a href="javascript:void(0)" onclick="openCart()">Carrito</a>
@@ -1863,6 +1885,14 @@
   </div>
 
  <p id="cartTotal">Total: 0 €</p>
+  <div class="codigo-descuento">
+    <label for="codigoDescuento">Código de descuento</label>
+    <div class="codigo-descuento-fila">
+      <input id="codigoDescuento" type="text" placeholder="Tu código" autocomplete="off">
+      <button type="button" onclick="aplicarCodigoDescuento()">Aplicar</button>
+    </div>
+    <p id="mensajeDescuento" role="status"></p>
+  </div>
 
 <button class="buy-button" onclick="buyCart()">Pedir por WhatsApp</button>
 
@@ -1887,6 +1917,7 @@
       <a href="#instagram">Obras de Instagram</a>
       <a href="#galeria">Galería</a>
       <a href="#prints">Prints</a>
+      <a href="#resenas">Reseñas</a>
       <a href="#sobre">Sobre mí</a>
       <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">Instagram</a>
     </nav>
@@ -2004,6 +2035,39 @@
         </div>
       </article>
       </div>
+    </section>
+
+    <section class="resenas-section" id="resenas">
+      <h2 class="section-title">Reseñas</h2>
+      <p class="resenas-intro">¿Te ha gustado tu obra? Déjame una reseña ⭐ Tu opinión me ayuda muchísimo a seguir creando.</p>
+      <p class="resenas-gancho">🎁 Si me dejas una reseña y me la mandas, obtendrás un 5 % de descuento en tu próximo pedido si te llevas 2 o más obras.</p>
+      <div id="listaResenas"><p class="resenas-vacio">Sé la primera persona en dejar una reseña 💙</p></div>
+      <form class="resena-form" id="formResena" onsubmit="enviarResena(event)">
+        <div>
+          <label for="resenaNombre">Tu nombre</label>
+          <input id="resenaNombre" type="text" required maxlength="60" placeholder="¿Cómo te llamas?">
+        </div>
+        <div>
+          <label>Tu valoración</label>
+          <div class="resena-estrellas" role="radiogroup" aria-label="Valoración de 1 a 5 estrellas">
+            <button type="button" class="resena-estrella" data-valor="1" onclick="elegirEstrellas(1)" aria-label="1 estrella">★</button>
+            <button type="button" class="resena-estrella" data-valor="2" onclick="elegirEstrellas(2)" aria-label="2 estrellas">★</button>
+            <button type="button" class="resena-estrella" data-valor="3" onclick="elegirEstrellas(3)" aria-label="3 estrellas">★</button>
+            <button type="button" class="resena-estrella" data-valor="4" onclick="elegirEstrellas(4)" aria-label="4 estrellas">★</button>
+            <button type="button" class="resena-estrella" data-valor="5" onclick="elegirEstrellas(5)" aria-label="5 estrellas">★</button>
+          </div>
+        </div>
+        <div>
+          <label for="resenaObra">Obra que te llevaste (opcional)</label>
+          <input id="resenaObra" type="text" maxlength="80" placeholder="Ej.: print de El Torcal">
+        </div>
+        <div>
+          <label for="resenaComentario">Tu reseña</label>
+          <textarea id="resenaComentario" required maxlength="600" rows="4" placeholder="Cuéntame qué te ha parecido…"></textarea>
+        </div>
+        <button class="resena-enviar" type="submit">Enviar mi reseña</button>
+        <div class="resena-gracias" id="resenaGracias" role="status"></div>
+      </form>
     </section>
     <section class="about" id="sobre">
       <h2 class="section-title">Sobre mí</h2>
@@ -4106,6 +4170,71 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
     }
   }
 
+
+  /* RESEÑAS Y DESCUENTO */
+  let resenaEstrellas = 0;
+  let descuentoAplicado = localStorage.getItem("artemiosDescuentoResena") === "1";
+  function elegirEstrellas(n){
+    resenaEstrellas = n;
+    document.querySelectorAll(".resena-estrella").forEach(function(b){
+      b.classList.toggle("activa", Number(b.dataset.valor) <= n);
+    });
+  }
+  function enviarResena(event){
+    event.preventDefault();
+    const nombre = document.getElementById("resenaNombre").value.trim();
+    const obra = document.getElementById("resenaObra").value.trim();
+    const comentario = document.getElementById("resenaComentario").value.trim();
+    if(!nombre || !comentario){ alert("Pon tu nombre y tu reseña, porfa."); return; }
+    if(resenaEstrellas < 1){ alert("Elige tus estrellitas ⭐"); return; }
+    const resena = {nombre:nombre, estrellas:resenaEstrellas, obra:obra, comentario:comentario, fecha:new Date().toISOString()};
+    try{
+      const guardadas = JSON.parse(localStorage.getItem("artemiosResenas") || "[]");
+      guardadas.push(resena);
+      localStorage.setItem("artemiosResenas", JSON.stringify(guardadas));
+    }catch(e){}
+    const estrellasTxt = "★".repeat(resenaEstrellas) + "☆".repeat(5-resenaEstrellas);
+    const mensaje = "Hola Pedro, te dejo mi reseña de ARTEmios ⭐\n" +
+      "Nombre: " + nombre + "\nValoración: " + estrellasTxt + " (" + resenaEstrellas + "/5)\n" +
+      (obra ? "Obra: " + obra + "\n" : "") +
+      "Reseña: " + comentario + "\n" +
+      "¿Me das mi código del 5 % para un pedido de 2 o más obras? Gracias.";
+    const gracias = document.getElementById("resenaGracias");
+    gracias.innerHTML = "¡Mil gracias por tu reseña, " + nombre.replace(/[<>&"]/g,"") + "! 💙<br>Se abrirá WhatsApp con tu reseña ya escrita: solo tienes que pulsar enviar para que me llegue.<br>Tu código de descuento es <strong>RESENA5</strong> (5 % en pedidos de 2 o más obras). Guárdalo para tu próximo pedido.";
+    gracias.style.display = "block";
+    window.open("https://wa.me/34624722610?text=" + encodeURIComponent(mensaje), "_blank");
+  }
+  function normalizarCodigo(c){
+    return (c||"").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  }
+  function descuentoValido(){
+    return descuentoAplicado && cart.length >= 2;
+  }
+  function aplicarCodigoDescuento(){
+    const input = document.getElementById("codigoDescuento");
+    const msg = document.getElementById("mensajeDescuento");
+    const codigo = normalizarCodigo(input ? input.value : "");
+    if(codigo !== "RESENA5"){
+      descuentoAplicado = false;
+      localStorage.removeItem("artemiosDescuentoResena");
+      if(msg) msg.textContent = "Ese código no es válido. Revisa que esté bien escrito.";
+      updateCart(); return;
+    }
+    if(cart.length < 2){
+      descuentoAplicado = false;
+      localStorage.removeItem("artemiosDescuentoResena");
+      if(msg) msg.textContent = "El código es correcto, pero el 5 % solo se aplica si te llevas 2 o más obras. Añade otra y vuelve a aplicarlo.";
+      updateCart(); return;
+    }
+    descuentoAplicado = true;
+    localStorage.setItem("artemiosDescuentoResena","1");
+    if(msg) msg.textContent = "¡Código aplicado! Tienes un 5 % de descuento 🎉";
+    updateCart();
+  }
+  function formatoEuros(n){
+    return (Math.round(n*100)/100).toFixed(2).replace(".",",").replace(/,00$/,"") + " €";
+  }
+
   function updateCart() {
 
     localStorage.setItem(
@@ -4178,11 +4307,22 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
 
     cartItems.innerHTML = html;
 
-    cartTotal.textContent = hayConsultar
-      ? "Total de las obras con precio: " + total + " € (más las de precio a consultar)"
-      : "Total: " + total + " €";
+    const conDescuento = descuentoValido();
+    const importeDescuento = conDescuento ? total * 0.05 : 0;
+    const totalFinal = total - importeDescuento;
+    cartTotal.textContent = conDescuento
+      ? "Total: " + formatoEuros(total) + " − 5 % de descuento (" + formatoEuros(importeDescuento) + ") = " + formatoEuros(totalFinal) + (hayConsultar ? " (más las de precio a consultar)" : "")
+      : (hayConsultar
+        ? "Total de las obras con precio: " + total + " € (más las de precio a consultar)"
+        : "Total: " + total + " €");
+    const msgDesc = document.getElementById("mensajeDescuento");
+    if(msgDesc && descuentoAplicado && cart.length < 2){
+      msgDesc.textContent = "Tu código sigue guardado, pero el 5 % solo se aplica con 2 o más obras en el carrito.";
+    } else if(msgDesc && conDescuento){
+      msgDesc.textContent = "¡Código aplicado! Tienes un 5 % de descuento 🎉";
+    }
 
-    actualizarCarritoFlotante(total, hayConsultar);
+    actualizarCarritoFlotante(Math.round(totalFinal*100)/100, hayConsultar);
   }
 
 
@@ -4289,10 +4429,14 @@ function buyCart() {
   }
   const lineas = cart.map(item => "- " + item.name + ": " + ((item.price === null || item.price === undefined) ? "precio a consultar" : item.price + " €"));
   const total = cart.reduce((suma, item) => suma + Number(item.price || 0), 0);
+  const conDescuento = descuentoValido();
+  const importeDescuento = conDescuento ? total * 0.05 : 0;
+  const totalFinal = total - importeDescuento;
   const mensaje =
     "Hola Pedro, quiero pedir estas obras de ARTEmios:\n" +
     lineas.join("\n") +
-    "\nTotal de las obras con precio: " + total + " €" + (cart.some(item => item.price === null || item.price === undefined) ? " (más las de precio a consultar)" : "") + "\n" +
+    "\nTotal de las obras con precio: " + formatoEuros(total) + (cart.some(item => item.price === null || item.price === undefined) ? " (más las de precio a consultar)" : "") + "\n" +
+    (conDescuento ? "Código RESENA5: −5 % de descuento (" + formatoEuros(importeDescuento) + ")\nTotal con descuento: " + formatoEuros(totalFinal) + "\n" : "") +
     "¿Me cuentas cómo hacemos el pago y el envío? Gracias.";
   window.open("https://wa.me/34624722610?text=" + encodeURIComponent(mensaje), "_blank");
 }
