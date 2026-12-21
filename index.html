@@ -1478,6 +1478,10 @@
 .admin-resena .acciones button{flex:1;min-height:44px}
 .category-filters a.filter-resenas{display:inline-flex;align-items:center;padding:8px 16px;border:1px solid #756246;border-radius:999px;color:#5e503b;background:#f3ead9;text-decoration:none;font-weight:700}
 .category-filters a.filter-resenas:hover{background:#756246;color:#fff8ec}
+.resenas-vermas-wrap{text-align:center;margin:0 auto 24px}
+.resenas-vermas{min-height:48px;border:1px solid #756246;border-radius:999px;background:#f3ead9;color:#5e503b;font:inherit;font-weight:800;cursor:pointer;padding:12px 22px}
+.resenas-vermas:hover{background:#756246;color:#fff8ec}
+.admin-resena .destacada-badge{background:#f6e3b4;color:#6b5310}
 .sql-resenas{background:#2e2a24;color:#f3ead9;padding:12px;border-radius:10px;overflow-x:auto;font-size:12px;text-align:left;white-space:pre-wrap}
 
 .codigo-descuento{display:grid;gap:8px;margin:14px 0}
@@ -1591,6 +1595,8 @@
 <div id="gestionResenas" style="display: none;">
   <h3>⭐ Reseñas recibidas</h3>
   <p>Aquí ves todas las reseñas, las pendientes y las aprobadas. Aprueba una para que se vea en la web, desaprueba para esconderla o bórrala si no te gusta.</p>
+  <p>😉 <strong>Tu easter egg:</strong> en la web salen solo 3 reseñas (las más nuevas) y un botón «Ver más reseñas». Si esas 3 no te gustan, pulsa <strong>📌 Destacar</strong> en las 3 aprobadas que tú elijas y serán esas las que se vean primero.</p>
+  <div id="avisoDestacadaResenas"></div>
   <button class="add-art-button" onclick="cargarResenasAdmin()">🔄 Actualizar reseñas</button>
   <div id="listaResenasAdmin"><p>Pulsa «Actualizar reseñas» para verlas.</p></div>
   <details>
@@ -1601,7 +1607,9 @@
 create policy "admin actualiza resenas" on public.resenas
   for update to authenticated using (true) with check (true);
 create policy "admin borra resenas" on public.resenas
-  for delete to authenticated using (true);</pre>
+  for delete to authenticated using (true);
+alter table public.resenas
+  add column if not exists destacada boolean default false;</pre>
   </details>
 </div>
   <button class="add-art-button" onclick="abrirBancoFotos()">
@@ -2082,6 +2090,7 @@ create policy "admin borra resenas" on public.resenas
       <p class="resenas-intro">¿Te ha gustado tu obra? Déjame una reseña ⭐ Tu opinión me ayuda muchísimo a seguir creando.</p>
       <p class="resenas-gancho">🎁 Si me dejas una reseña y me la mandas, obtendrás un 5 % de descuento en tu próximo pedido si te llevas 2 o más obras.</p>
       <div id="listaResenas" class="resenas-lista"><p class="resenas-vacio">Sé la primera persona en dejar una reseña 💙</p></div>
+      <div class="resenas-vermas-wrap" id="resenasVerMasWrap" style="display:none"><button type="button" class="resenas-vermas" id="resenasVerMas" onclick="alternarResenas()">Ver más reseñas</button></div>
       <form class="resena-form" id="formResena" onsubmit="enviarResena(event)">
         <div>
           <label for="resenaNombre">Tu nombre</label>
@@ -3211,19 +3220,38 @@ function mostrarGestionResenas() {
   document.getElementById("gestionResenas").style.display = "block";
   cargarResenasAdmin();
 }
+let resenasAdminData = [];
+let columnaDestacadaExiste = true;
 async function cargarResenasAdmin() {
   const lista = document.getElementById("listaResenasAdmin");
   if (!lista) return;
   lista.innerHTML = "<p>Cargando reseñas…</p>";
-  const { data, error } = await supabaseClient
+  let resultado = await supabaseClient
     .from("resenas")
-    .select("id,nombre,estrellas,obra,comentario,aprobada,created_at")
+    .select("id,nombre,estrellas,obra,comentario,aprobada,destacada,created_at")
     .order("created_at", { ascending: false });
+  if (resultado.error && /destacada/i.test(resultado.error.message || "")) {
+    columnaDestacadaExiste = false;
+    resultado = await supabaseClient
+      .from("resenas")
+      .select("id,nombre,estrellas,obra,comentario,aprobada,created_at")
+      .order("created_at", { ascending: false });
+  } else if (!resultado.error) {
+    columnaDestacadaExiste = true;
+  }
+  const data = resultado.data, error = resultado.error;
+  const aviso = document.getElementById("avisoDestacadaResenas");
+  if (aviso) {
+    aviso.innerHTML = columnaDestacadaExiste ? "" :
+      '<p>🥺 Para poder destacar reseñas falta un pasito en Supabase (solo una vez): SQL Editor → consulta nueva → pega esto y pulsa Run:</p>' +
+      '<pre class="sql-resenas">alter table public.resenas\n  add column if not exists destacada boolean default false;</pre>';
+  }
   if (error) {
     console.error("Error cargando reseñas admin:", error);
     lista.innerHTML = "<p>🥺 Todavía no puedo leer las reseñas desde administración. Haz el pasito de Supabase que hay justo debajo (solo una vez) y vuelve a pulsar Actualizar.</p>";
     return;
   }
+  resenasAdminData = data || [];
   if (!data || data.length === 0) {
     lista.innerHTML = "<p>Todavía no has recibido ninguna reseña. En cuanto alguien deje una, aparecerá aquí 💙</p>";
     return;
@@ -3233,21 +3261,46 @@ async function cargarResenasAdmin() {
     const estrellas = "★".repeat(n) + "☆".repeat(5-n);
     const fecha = r.created_at ? new Date(r.created_at).toLocaleString("es-ES", {day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
     const estado = r.aprobada ? '<span class="estado aprobada">Aprobada · se ve en la web</span>' : '<span class="estado pendiente">Pendiente · no se ve todavía</span>';
+    const badgeDestacada = r.destacada ? '<span class="estado destacada-badge">📌 Destacada</span>' : '';
     const botonAprobar = r.aprobada
       ? '<button onclick="cambiarAprobacionResena(\'' + r.id + '\', false)">🙈 Desaprobar</button>'
       : '<button onclick="cambiarAprobacionResena(\'' + r.id + '\', true)">✅ Aprobar</button>';
+    const botonDestacar = r.aprobada
+      ? (r.destacada
+          ? '<button onclick="alternarDestacadaResena(\'' + r.id + '\', false)">Quitar destacada</button>'
+          : '<button onclick="alternarDestacadaResena(\'' + r.id + '\', true)">📌 Destacar</button>')
+      : '';
     return '<article class="admin-resena">' +
-      '<div><span class="estrellas">' + estrellas + '</span>' + estado + '</div>' +
+      '<div><span class="estrellas">' + estrellas + '</span>' + estado + badgeDestacada + '</div>' +
       '<strong>' + escaparHtmlResena(r.nombre) + '</strong>' +
       (r.obra ? '<div class="meta">Obra: ' + escaparHtmlResena(r.obra) + '</div>' : '') +
       (fecha ? '<div class="meta">' + escaparHtmlResena(fecha) + '</div>' : '') +
       '<p>' + escaparHtmlResena(r.comentario) + '</p>' +
-      '<div class="acciones">' + botonAprobar +
+      '<div class="acciones">' + botonAprobar + botonDestacar +
       '<button onclick="borrarResenaAdmin(\'' + r.id + '\')">🗑️ Borrar</button></div></article>';
   }).join("");
 }
+async function alternarDestacadaResena(id, destacar) {
+  if (!columnaDestacadaExiste) {
+    alert("🥺 Primero haz el pasito de Supabase que sale encima de la lista (añadir la columna destacada) y luego podrás destacar reseñas.");
+    return;
+  }
+  if (destacar) {
+    const yaDestacadas = resenasAdminData.filter(function(r){ return r.aprobada && r.destacada; }).length;
+    if (yaDestacadas >= 3) {
+      alert("📌 Ya tienes 3 reseñas destacadas, que son las que salen primero en la web. Quita una destacada antes de poner otra.");
+      return;
+    }
+  }
+  const { error } = await supabaseClient.from("resenas").update({ destacada: destacar }).eq("id", id);
+  if (error) { console.error(error); alert("🥺 No se ha podido cambiar la destacada. Haz el pasito de Supabase de encima de la lista y prueba otra vez."); return; }
+  alert(destacar ? "📌 Reseña destacada: saldrá entre las 3 primeras de la web" : "Reseña ya no destacada");
+  cargarResenasAdmin();
+  if (typeof cargarResenas === "function") cargarResenas();
+}
 async function cambiarAprobacionResena(id, aprobada) {
-  const { error } = await supabaseClient.from("resenas").update({ aprobada: aprobada }).eq("id", id);
+  const cambios = { aprobada: aprobada }; if (!aprobada && columnaDestacadaExiste) cambios.destacada = false;
+  const { error } = await supabaseClient.from("resenas").update(cambios).eq("id", id);
   if (error) { console.error(error); alert("🥺 No se ha podido cambiar. Haz el pasito de Supabase de debajo de la lista y prueba otra vez."); return; }
   alert(aprobada ? "✅ Reseña aprobada: ya se ve en la web" : "🙈 Reseña desaprobada: ya no se ve en la web");
   cargarResenasAdmin();
@@ -4282,30 +4335,67 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
   function escaparHtmlResena(s){
     return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
+  let resenasPublicas = [];
+  let mostrarTodasResenas = false;
+  function ordenarResenasPublicas(data){
+    const destacadas = data.filter(function(r){ return r.destacada; });
+    const resto = data.filter(function(r){ return !r.destacada; });
+    return destacadas.concat(resto);
+  }
+  function pintarResenas(){
+    const lista = document.getElementById("listaResenas");
+    const wrap = document.getElementById("resenasVerMasWrap");
+    const boton = document.getElementById("resenasVerMas");
+    if(!lista) return;
+    if(resenasPublicas.length === 0){
+      lista.innerHTML = '<p class="resenas-vacio">Sé la primera persona en dejar una reseña 💙</p>';
+      if(wrap) wrap.style.display = "none";
+      return;
+    }
+    const visibles = mostrarTodasResenas ? resenasPublicas : resenasPublicas.slice(0, 3);
+    lista.innerHTML = visibles.map(function(r){
+      const n = Math.max(1, Math.min(5, Number(r.estrellas) || 5));
+      const estrellas = "★".repeat(n) + "☆".repeat(5-n);
+      return '<article class="resena-card"><div class="estrellas" aria-label="' + n + ' de 5 estrellas">' + estrellas + '</div>' +
+        '<div class="nombre">' + escaparHtmlResena(r.nombre) + '</div>' +
+        (r.obra ? '<div class="obra">Obra: ' + escaparHtmlResena(r.obra) + '</div>' : '') +
+        '<p class="comentario">' + escaparHtmlResena(r.comentario) + '</p></article>';
+    }).join("");
+    if(wrap && boton){
+      if(resenasPublicas.length > 3){
+        wrap.style.display = "block";
+        boton.textContent = mostrarTodasResenas ? "Ver menos reseñas" : "Ver más reseñas";
+      } else {
+        wrap.style.display = "none";
+      }
+    }
+  }
+  function alternarResenas(){
+    mostrarTodasResenas = !mostrarTodasResenas;
+    pintarResenas();
+  }
   async function cargarResenas(){
     const lista = document.getElementById("listaResenas");
     if(!lista) return;
     try{
-      const resp = await fetch(SUPABASE_URL + "/rest/v1/resenas?aprobada=eq.true&order=created_at.desc&select=nombre,estrellas,obra,comentario,created_at", {
+      let resp = await fetch(SUPABASE_URL + "/rest/v1/resenas?aprobada=eq.true&order=created_at.desc&select=nombre,estrellas,obra,comentario,created_at,destacada", {
         headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
       });
+      if(!resp.ok){
+        // La columna destacada puede no existir todavía: reintentar sin ella
+        resp = await fetch(SUPABASE_URL + "/rest/v1/resenas?aprobada=eq.true&order=created_at.desc&select=nombre,estrellas,obra,comentario,created_at", {
+          headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
+        });
+      }
       if(!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
-      if(!Array.isArray(data) || data.length === 0){
-        lista.innerHTML = '<p class="resenas-vacio">Sé la primera persona en dejar una reseña 💙</p>';
-        return;
-      }
-      lista.innerHTML = data.map(function(r){
-        const n = Math.max(1, Math.min(5, Number(r.estrellas) || 5));
-        const estrellas = "★".repeat(n) + "☆".repeat(5-n);
-        return '<article class="resena-card"><div class="estrellas" aria-label="' + n + ' de 5 estrellas">' + estrellas + '</div>' +
-          '<div class="nombre">' + escaparHtmlResena(r.nombre) + '</div>' +
-          (r.obra ? '<div class="obra">Obra: ' + escaparHtmlResena(r.obra) + '</div>' : '') +
-          '<p class="comentario">' + escaparHtmlResena(r.comentario) + '</p></article>';
-      }).join("");
+      resenasPublicas = ordenarResenasPublicas(Array.isArray(data) ? data : []);
+      pintarResenas();
     }catch(e){
       console.error("Error cargando reseñas:", e);
       lista.innerHTML = '<p class="resenas-vacio">Las reseñas están descansando un momentito 💙 Vuelve a intentarlo en un rato.</p>';
+      const wrap = document.getElementById("resenasVerMasWrap");
+      if(wrap) wrap.style.display = "none";
     }
   }
   async function enviarResena(event){
