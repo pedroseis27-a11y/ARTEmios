@@ -1461,6 +1461,12 @@
 .resena-enviar{min-height:52px;border:none;border-radius:999px;background:#756246;color:#fff8ea;font:inherit;font-weight:800;cursor:pointer;padding:14px 20px}
 .resena-enviar:active{transform:translateY(1px)}
 .resena-gracias{display:none;background:#eef5e6;border:1px solid #b9d1a3;border-radius:16px;padding:18px;text-align:center;color:#41512f}
+.resenas-lista{display:grid;gap:14px;margin:0 auto 24px;max-width:700px}
+.resena-card{background:#fffaf0;border:1px solid #e2d5b8;border-radius:16px;padding:18px;box-shadow:0 4px 18px rgba(94,80,59,.08);text-align:left}
+.resena-card .estrellas{color:#d99a16;font-size:20px;letter-spacing:2px}
+.resena-card .nombre{font-weight:800;color:#5e503b;margin-top:6px}
+.resena-card .obra{color:#8a7a5c;font-size:.92em}
+.resena-card .comentario{color:#3d3425;margin-top:8px;white-space:pre-wrap}
 .resenas-vacio{text-align:center;color:#625541;padding:18px}
 .codigo-descuento{display:grid;gap:8px;margin:14px 0}
 .codigo-descuento label{font-weight:700;color:#5e503b}
@@ -2041,7 +2047,7 @@
       <h2 class="section-title">Reseñas</h2>
       <p class="resenas-intro">¿Te ha gustado tu obra? Déjame una reseña ⭐ Tu opinión me ayuda muchísimo a seguir creando.</p>
       <p class="resenas-gancho">🎁 Si me dejas una reseña y me la mandas, obtendrás un 5 % de descuento en tu próximo pedido si te llevas 2 o más obras.</p>
-      <div id="listaResenas"><p class="resenas-vacio">Sé la primera persona en dejar una reseña 💙</p></div>
+      <div id="listaResenas" class="resenas-lista"><p class="resenas-vacio">Sé la primera persona en dejar una reseña 💙</p></div>
       <form class="resena-form" id="formResena" onsubmit="enviarResena(event)">
         <div>
           <label for="resenaNombre">Tu nombre</label>
@@ -4180,30 +4186,66 @@ localStorage.setItem("artemiosStock", JSON.stringify(stock));
       b.classList.toggle("activa", Number(b.dataset.valor) <= n);
     });
   }
-  function enviarResena(event){
+  function escaparHtmlResena(s){
+    return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  async function cargarResenas(){
+    const lista = document.getElementById("listaResenas");
+    if(!lista) return;
+    try{
+      const resp = await fetch(SUPABASE_URL + "/rest/v1/resenas?aprobada=eq.true&order=created_at.desc&select=nombre,estrellas,obra,comentario,created_at", {
+        headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
+      });
+      if(!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      if(!Array.isArray(data) || data.length === 0){
+        lista.innerHTML = '<p class="resenas-vacio">Sé la primera persona en dejar una reseña 💙</p>';
+        return;
+      }
+      lista.innerHTML = data.map(function(r){
+        const n = Math.max(1, Math.min(5, Number(r.estrellas) || 5));
+        const estrellas = "★".repeat(n) + "☆".repeat(5-n);
+        return '<article class="resena-card"><div class="estrellas" aria-label="' + n + ' de 5 estrellas">' + estrellas + '</div>' +
+          '<div class="nombre">' + escaparHtmlResena(r.nombre) + '</div>' +
+          (r.obra ? '<div class="obra">Obra: ' + escaparHtmlResena(r.obra) + '</div>' : '') +
+          '<p class="comentario">' + escaparHtmlResena(r.comentario) + '</p></article>';
+      }).join("");
+    }catch(e){
+      console.error("Error cargando reseñas:", e);
+      lista.innerHTML = '<p class="resenas-vacio">Las reseñas están descansando un momentito 💙 Vuelve a intentarlo en un rato.</p>';
+    }
+  }
+  async function enviarResena(event){
     event.preventDefault();
     const nombre = document.getElementById("resenaNombre").value.trim();
     const obra = document.getElementById("resenaObra").value.trim();
     const comentario = document.getElementById("resenaComentario").value.trim();
     if(!nombre || !comentario){ alert("Pon tu nombre y tu reseña, porfa."); return; }
     if(resenaEstrellas < 1){ alert("Elige tus estrellitas ⭐"); return; }
-    const resena = {nombre:nombre, estrellas:resenaEstrellas, obra:obra, comentario:comentario, fecha:new Date().toISOString()};
-    try{
-      const guardadas = JSON.parse(localStorage.getItem("artemiosResenas") || "[]");
-      guardadas.push(resena);
-      localStorage.setItem("artemiosResenas", JSON.stringify(guardadas));
-    }catch(e){}
-    const estrellasTxt = "★".repeat(resenaEstrellas) + "☆".repeat(5-resenaEstrellas);
-    const mensaje = "Hola Pedro, te dejo mi reseña de ARTEmios ⭐\n" +
-      "Nombre: " + nombre + "\nValoración: " + estrellasTxt + " (" + resenaEstrellas + "/5)\n" +
-      (obra ? "Obra: " + obra + "\n" : "") +
-      "Reseña: " + comentario + "\n" +
-      "¿Me das mi código del 5 % para un pedido de 2 o más obras? Gracias.";
     const gracias = document.getElementById("resenaGracias");
-    gracias.innerHTML = "¡Mil gracias por tu reseña, " + nombre.replace(/[<>&"]/g,"") + "! 💙<br>Se abrirá WhatsApp con tu reseña ya escrita: solo tienes que pulsar enviar para que me llegue.<br>Tu código de descuento es <strong>RESENA5</strong> (5 % en pedidos de 2 o más obras). Guárdalo para tu próximo pedido.";
-    gracias.style.display = "block";
-    window.open("https://wa.me/34624722610?text=" + encodeURIComponent(mensaje), "_blank");
+    const boton = document.querySelector(".resena-enviar");
+    if(boton) boton.disabled = true;
+    try{
+      const resp = await fetch(SUPABASE_URL + "/rest/v1/resenas", {
+        method: "POST",
+        headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+        body: JSON.stringify({nombre:nombre, estrellas:resenaEstrellas, obra:obra || null, comentario:comentario})
+      });
+      if(!resp.ok) throw new Error("HTTP " + resp.status);
+      gracias.innerHTML = "¡Mil gracias por tu reseña, " + escaparHtmlResena(nombre) + "! 💙<br>Tu reseña aparecerá en la web cuando Pedro la apruebe.<br>Tu código de descuento es <strong>RESENA5</strong> (5 % en pedidos de 2 o más obras). Guárdalo para tu próximo pedido.";
+      gracias.style.display = "block";
+      document.getElementById("formResena").reset();
+      resenaEstrellas = 0;
+      document.querySelectorAll(".resena-estrella").forEach(function(b){ b.classList.remove("activa"); });
+    }catch(e){
+      console.error("Error enviando reseña:", e);
+      gracias.innerHTML = "Uy, tu reseña no se ha podido enviar ahora mismo 🥺 Inténtalo otra vez en un momentito, porfa.";
+      gracias.style.display = "block";
+    }finally{
+      if(boton) boton.disabled = false;
+    }
   }
+  cargarResenas();
   function normalizarCodigo(c){
     return (c||"").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   }
