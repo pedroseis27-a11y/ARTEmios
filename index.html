@@ -1417,6 +1417,36 @@
     .how-to-buy-gallery p { margin: 0; }
     .detail-instagram { display: inline-block; margin-top: 14px; color: #756246; font-weight: bold; }
     @media (max-width: 760px) { .premio-card { gap: 14px; } .premio-card img { border-radius: 14px; } .premio-card figcaption { font-size: 14px; } .premio-card h3 { font-size: 24px; } }
+    /* Botones «Añadir al carrito» grandes y cómodos al dedo (21-12-2026) */
+    .add-cart, .detail-cart-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: 48px; padding: 12px 20px; margin-top: 12px;
+      background: #756246; color: #fffdf8; border: 1px solid #756246; border-radius: 999px;
+      font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: bold;
+      line-height: 1.2; text-align: center; cursor: pointer;
+      box-shadow: 0 8px 18px rgba(70,60,45,.18);
+      transition: background .25s ease, transform .25s ease, box-shadow .25s ease;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .add-cart:hover:not(:disabled), .detail-cart-button:hover:not(:disabled) {
+      background: #5e503b; border-color: #5e503b; transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(70,60,45,.24);
+    }
+    .add-cart:active:not(:disabled), .detail-cart-button:active:not(:disabled) {
+      background: #5e503b; transform: translateY(0) scale(.98);
+      box-shadow: 0 5px 12px rgba(70,60,45,.20);
+    }
+    .add-cart:focus-visible, .detail-cart-button:focus-visible { outline: 3px solid #9b8050; outline-offset: 3px; }
+    .add-cart:disabled, .detail-cart-button:disabled {
+      background: #e7dfd0; color: #9a8f7a; border-color: #ddd5c7;
+      box-shadow: none; cursor: not-allowed;
+    }
+    .art-detail-info .add-cart, .detail-cart-button { margin-top: 4px; }
+    .pack-info .add-cart { align-self: stretch; margin-top: auto; }
+    .pack-info .oferta-tag { margin-bottom: 14px; }
+    @media (max-width: 760px) {
+      .add-cart, .detail-cart-button { min-height: 48px; padding: 12px 16px; font-size: 15px; }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link
