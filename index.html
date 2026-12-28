@@ -2279,14 +2279,27 @@ function tituloBonito(nombre) {
 function fichaBonita(texto) {
   return (texto || "").trim().replace(/\s+/g, " ").replace(/(\d)\s*x\s*(\d)/gi, "$1 × $2");
 }
-  async function cargarObrasDesdeSupabase() {
-  const { data, error } = await supabaseClient
+  async function cargarObrasDesdeSupabase(intento) {
+  // Si Supabase tarda demasiado (proyecto dormido), se deja de esperar y se
+  // reintenta una vez, para que la Galería no se quede vacía sin decir nada.
+  const consulta = supabaseClient
     .from("obras")
     .select("*")
    .order("orden", { ascending: true });
+  const { data, error } = await Promise.race([
+    consulta,
+    new Promise(function (resolver) {
+      setTimeout(function () {
+        resolver({ data: null, error: { message: "Supabase tardó demasiado en responder" } });
+      }, 10000);
+    })
+  ]);
 
   if (error) {
     console.error("Error cargando obras:", error);
+    if (!intento) {
+      setTimeout(function () { cargarObrasDesdeSupabase(1); }, 2000);
+    }
     return;
   }
 
@@ -5180,8 +5193,17 @@ function buyCart() {
 
       // (el filtro elegido se reaplica dentro de pintar al terminar)
 
-      // Precios reales: si una obra de Instagram ya está en su galería, se usa ese precio
+      // Precios reales: si una obra de Instagram ya está en su galería, se usa ese precio.
+      // Si Supabase se queda colgado, las tarjetas se pintan igual a los 4 segundos
+      // con los datos que ya lleva la web, para que la sección nunca salga vacía.
+      var yaPintado = false;
+      function pintarUnaVez() {
+        if (yaPintado) return;
+        yaPintado = true;
+        pintar();
+      }
       if (typeof supabaseClient !== 'undefined') {
+        setTimeout(pintarUnaVez, 4000);
         supabaseClient.from('obras').select('nombre,precio,tecnica,fecha,descripcion,imagen').then(function (res) {
           if (!res.error && res.data) {
             res.data.forEach(function (o) {
@@ -5205,10 +5227,10 @@ function buyCart() {
               }
             });
           }
-          pintar();
-        }, pintar);
+          pintarUnaVez();
+        }, pintarUnaVez);
       } else {
-        pintar();
+        pintarUnaVez();
       }
     })();
   </script>
