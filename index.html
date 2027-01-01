@@ -4315,7 +4315,7 @@ document.getElementById("adminPanel").style.display = "block";
 
   let cart = JSON.parse(localStorage.getItem("artemiosCart")) || [];
   // La Flamenca y su print no se venden (versión de una referencia)
-  cart = cart.filter(item => !["Flamenca", "Print de la Flamenca", "Joker", "Demogorgon", "Medusa", "Spiderman", "Representación del cuerpo humano", "Sinking", "sinking", "Rickieinstein", "Rickyeinstein", "Jesús", "Jesus Christ", "Greece", "Greece print", "Print de Greece", "Look at that", "Spooky", "Hammer", "Ángel guardián, no te dejes engañar", "Angel guardián, no te dejes engañar", "Monini"].includes((item.name || "").trim()));
+  cart = cart.filter(item => !["Flamenca", "Print de la Flamenca", "Print de Quedada en la Plaza de las Descalzas", "Print de Barco", "Print de Mistery look", "Print de Mystery look", "Joker", "Demogorgon", "Medusa", "Spiderman", "Representación del cuerpo humano", "Sinking", "sinking", "Rickieinstein", "Rickyeinstein", "Jesús", "Jesus Christ", "Greece", "Greece print", "Print de Greece", "Look at that", "Spooky", "Hammer", "Ángel guardián, no te dejes engañar", "Angel guardián, no te dejes engañar", "Monini"].includes((item.name || "").trim()));
   // Oferta especial por tiempo limitado: los prints sueltos del carrito, a 5 €
   cart.forEach(item => {
     if (item.name && item.name.indexOf("Print de ") === 0) item.price = 5;
@@ -5020,7 +5020,7 @@ function buyCart() {
         { match: 'van gogh', noVenta: true },
         { exacto: 'acuarela', titulo: 'Playa', precio: 15 },
         { exacto: 'acrilico y oleo', titulo: 'Fair recreation', precio: 50 },
-        { exacto: 'acrilico', titulo: 'Barco', soloPrints: 5, soloPrintsAntes: 10 },
+        { exacto: 'acrilico', titulo: 'Barco' }, // sin print (01-01-2027, pedido de Pedro)
         { match: 'iris', soloPrints: 5, soloPrintsAntes: 8 },
         { match: 'neptuno', soloPrints: 5, soloPrintsAntes: 6 },
         { match: 'monito', precio: 20 },
@@ -5028,13 +5028,14 @@ function buyCart() {
         { match: 'arquitectura clasica', precio: 25 },
         { match: 'verde', print: 5, printAntes: 8 },
         { match: 'multiple faces', print: 5, printAntes: 9 },
-        { match: 'mistery look', print: 5, printAntes: 10 },
-        { match: 'mystery look', print: 5, printAntes: 10 }
+        // Mistery look sin print (01-01-2027, pedido de Pedro)
       ];
       var printsDePedro = []; // {titulo, precio, img, instagram, tecnica}
       datos.forEach(function (x) {
         if (x.grupo === 'Premio') return;
         var n = norm(x.titulo);
+        // La quedada no es la obra Plaza de las Descalzas: sin print ni precio de la obra (01-01-2027)
+        if (n.indexOf('quedada') === 0) return;
         for (var i = 0; i < AJUSTES.length; i++) {
           var a = AJUSTES[i];
           var encaja = a.exacto ? (n === a.exacto) : (n.indexOf(a.match) !== -1);
@@ -5225,8 +5226,8 @@ function buyCart() {
               instagram: 'https://es.wallapop.com/item/4-prints-antequera-alcazaba-torcal-dolmen-pena-1335039621' },
             'Prints', 'Comprar el pack en Wallapop',
             'https://es.wallapop.com/item/4-prints-antequera-alcazaba-torcal-dolmen-pena-1335039621', '30 €', false);
-          // Prints puestos por Pedro: tinta china, collage, Barco, Iris, Neptuno,
-          // Verde, Multiple faces y Mistery look (las obras se quedan donde están)
+          // Prints puestos por Pedro: tinta china, collage, Iris, Neptuno,
+          // Verde y Multiple faces (las obras se quedan donde están)
           printsDePedro.forEach(function (pr) {
             tarjetaExtra(
               { titulo: pr.titulo, tecnica: pr.tecnica, img: pr.img, fecha: '', precioFijo: pr.precio, precioAntes: pr.precioAntes, instagram: '#prints' },
@@ -5243,6 +5244,9 @@ function buyCart() {
                 if (nombre.toLowerCase() === 'print de prueba') return;
                 if (nombre.toLowerCase() === 'print de la flamenca') return;
                 if (nombre.toLowerCase() === 'greece print' || nombre.toLowerCase() === 'print de greece') return; // Greece no disponible (21-12-2026)
+                var nombreNorm = nombre.toLowerCase();
+                if (nombreNorm.indexOf('quedada') !== -1 || nombreNorm.indexOf('barco') !== -1 ||
+                    nombreNorm.indexOf('mistery look') !== -1 || nombreNorm.indexOf('mystery look') !== -1) return; // sin print (01-01-2027)
                 if (pr.stock !== undefined && pr.stock !== null && Number(pr.stock) <= 0) return;
                 tarjetaExtra({ titulo: nombre, tecnica: pr.descripcion || 'Print', img: pr.imagen, fecha: '', instagram: '#prints' },
                   'Prints', 'Ver en la sección Prints', '#prints', pr.precio ? pr.precio + ' €' : '', false);
