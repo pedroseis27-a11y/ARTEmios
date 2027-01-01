@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Dibuja y guarda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --desk:#e8e2d4;
+    --desk-2:#ddd3bd;
+    --panel:#fffdf6;
+    --panel-2:#f6efe0;
+    --ink:#2b2118;
+    --ink-soft:#6f6152;
+    --line:#ddd0b8;
+    --blue:#1d4e89;
+    --blue-strong:#173d6c;
+    --blue-soft:#dbe7f4;
+    --accent:#c2542b;
+    --shadow:0 18px 45px rgba(64,45,20,.28), 0 3px 10px rgba(64,45,20,.18);
+    --btn-shadow:0 2px 0 rgba(43,33,24,.18);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --desk:#171a21;
+      --desk-2:#101318;
+      --panel:#22262f;
+      --panel-2:#2a2f3a;
+      --ink:#f2ead9;
+      --ink-soft:#b8ad99;
+      --line:#3a4050;
+      --blue:#5b93d6;
+      --blue-strong:#7fabE3;
+      --blue-soft:#26384f;
+      --accent:#e08a5f;
+      --shadow:0 18px 45px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.4);
+      --btn-shadow:0 2px 0 rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Nunito Sans",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(29,78,137,.14), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(194,84,43,.12), transparent 60%),
+      linear-gradient(160deg,var(--desk),var(--desk-2));
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    overflow:hidden;
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+  .app{display:grid;grid-template-columns:318px 1fr;height:100dvh}
+
+  /* ---------- Panel de herramientas ---------- */
+  .panel{
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    overflow-y:auto;
+    padding:18px 16px 26px;
+    scrollbar-width:thin;
+  }
+  .panel h1{
+    font-family:"Caveat",cursive;
+    font-size:2.15rem;line-height:1;margin:2px 0 2px;font-weight:700;
+  }
+  .panel h1 .azul{color:var(--blue)}
+  .panel .sub{margin:0 0 16px;color:var(--ink-soft);font-size:.92rem}
+  .group{margin:0 0 18px}
+  .group>h2{
+    font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 9px;font-weight:800;
+  }
+  .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .tool{
+    min-height:58px;border:1.5px solid var(--line);background:var(--panel-2);
+    border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:.72rem;font-weight:700;padding:6px 2px;box-shadow:var(--btn-shadow);
+    transition:transform .08s ease,border-color .12s ease,background .12s ease;
+  }
+  .tool svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tool:active{transform:translateY(1px)}
+  .tool[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--blue-strong)}
+  @media (prefers-color-scheme: dark){.tool[aria-pressed="true"]{color:#cfe2f7}}
+
+  .palette{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .swatch{
+    width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.16);
+    padding:0;position:relative;box-shadow:inset 0 -4px 7px rgba(0,0,0,.18), inset 0 3px 5px rgba(255,255,255,.35), var(--btn-shadow);
+    transition:transform .08s ease;
+  }
+  .swatch:active{transform:scale(.92)}
+  .swatch[aria-pressed="true"]{outline:3px solid var(--blue);outline-offset:2px;transform:scale(1.08)}
+  .custom-color{
+    display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.88rem;font-weight:700;
+    min-height:40px;cursor:pointer;
+  }
+  .custom-color input[type="color"]{
+    width:44px;height:40px;border:1.5px solid var(--line);border-radius:11px;
+    background:var(--panel-2);padding:3px;cursor:pointer;
+  }
+  .current-color{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--ink-soft);font-weight:600;font-size:.82rem}
+  .current-dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(0,0,0,.2);background:#1d4e89}
+
+  .slider-row{display:flex;align-items:center;gap:12px;min-height:40px}
+  .slider-row label{font-size:.9rem;font-weight:700;flex:0 0 74px}
+  .slider-row output{flex:0 0 44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft);font-weight:700;font-size:.88rem}
+  input[type="range"]{flex:1;min-height:40px;accent-color:var(--blue);cursor:pointer}
+  .brush-preview{display:flex;align-items:center;justify-content:center;width:44px;height:40px;flex:0 0 44px}
+  .brush-preview span{display:block;border-radius:50%;background:var(--ink)}
+
+  .papers{display:flex;flex-wrap:wrap;gap:8px}
+  .paper{
+    min-height:42px;padding:6px 12px 6px 8px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--panel-2);display:flex;align-items:center;gap:8px;font-weight:700;font-size:.86rem;
+    box-shadow:var(--btn-shadow);
+  }
+  .paper i{width:22px;height:22px;border-radius:6px;border:1.5px solid rgba(0,0,0,.22);display:block}
+  .paper[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+
+  .toggles{display:flex;flex-direction:column;gap:6px}
+  .toggle{
+    display:flex;align-items:center;gap:11px;min-height:44px;padding:6px 10px;border-radius:12px;
+    border:1.5px solid var(--line);background:var(--panel-2);font-weight:700;font-size:.92rem;cursor:pointer;
+  }
+  .toggle input{width:22px;height:22px;accent-color:var(--blue);flex:0 0 auto;cursor:pointer}
+  .toggle small{display:block;font-weight:600;color:var(--ink-soft);font-size:.78rem}
+
+  select.format{
+    width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--panel-2);padding:8px 12px;font-weight:700;cursor:pointer;
+  }
+  .history-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+  .hist{
+    min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel-2);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:.74rem;font-weight:700;box-shadow:var(--btn-shadow);padding:5px 2px;
+  }
+  .hist svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .hist:disabled{opacity:.38;cursor:default}
+  .hist.danger{color:var(--accent)}
+  .tip{color:var(--ink-soft);font-size:.84rem;line-height:1.45;margin:4px 2px 0}
+  .tip b{color:var(--ink)}
+
+  /* ---------- Zona del lienzo ---------- */
+  .stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .topbar{
+    display:flex;align-items:center;gap:9px;padding:12px 16px 4px;flex-wrap:wrap;
+  }
+  .title-input{
+    flex:1 1 180px;min-height:48px;border-radius:13px;border:1.5px solid var(--line);
+    background:var(--panel);padding:8px 15px;font-family:"Caveat",cursive;font-size:1.45rem;font-weight:600;
+    box-shadow:var(--btn-shadow);
+  }
+  .title-input::placeholder{color:var(--ink-soft)}
+  .action{
+    min-height:48px;border-radius:13px;border:1.5px solid var(--line);background:var(--panel);
+    padding:8px 16px;font-weight:800;font-size:.95rem;display:inline-flex;align-items:center;gap:8px;
+    box-shadow:var(--btn-shadow);transition:transform .08s ease;
+  }
+  .action:active{transform:translateY(1px)}
+  .action svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .action.primary{background:var(--blue);border-color:var(--blue-strong);color:#fff}
+  .action.mail{background:var(--accent);border-color:transparent;color:#fff}
+
+  .canvas-wrap{
+    flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
+    padding:14px 18px 20px;position:relative;
+  }
+  .paper-sheet{
+    position:relative;border-radius:6px;box-shadow:var(--shadow);
+    background:#fffdf8;overflow:hidden;
+  }
+  .paper-sheet canvas{display:block;touch-action:none;cursor:crosshair}
+  .grid-overlay{
+    position:absolute;inset:0;pointer-events:none;display:none;
+    background:
+      repeating-linear-gradient(to right, rgba(29,78,137,.14) 0 1px, transparent 1px 10%),
+      repeating-linear-gradient(to bottom, rgba(29,78,137,.14) 0 1px, transparent 1px 10%);
+  }
+  .grid-overlay.on{display:block}
+  .hint{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;font-family:"Caveat",cursive;font-size:clamp(1.7rem,5vw,2.6rem);
+    color:rgba(90,75,58,.5);text-align:center;padding:20px;transition:opacity .4s ease;
+  }
+  .hint.gone{opacity:0}
+  .hint.on-dark{color:rgba(255,255,255,.55)}
+
+  /* ---------- Ventanas y avisos ---------- */
+  .backdrop{
+    position:fixed;inset:0;background:rgba(24,17,10,.55);display:none;
+    align-items:center;justify-content:center;padding:18px;z-index:40;
+  }
+  .backdrop.open{display:flex}
+  .modal{
+    background:var(--panel);color:var(--ink);border-radius:20px;max-width:440px;width:100%;
+    padding:24px 22px;box-shadow:var(--shadow);max-height:calc(100dvh - 60px);overflow-y:auto;
+  }
+  .modal h2{font-family:"Caveat",cursive;font-size:2rem;margin:0 0 8px;line-height:1.05}
+  .modal p{margin:0 0 14px;line-height:1.5;color:var(--ink-soft)}
+  .modal p b{color:var(--ink)}
+  .modal label{display:block;font-weight:800;font-size:.9rem;margin:0 0 6px}
+  .modal input[type="email"]{
+    width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--panel-2);padding:8px 13px;margin-bottom:16px;
+  }
+  .modal .buttons{display:flex;flex-direction:column;gap:9px}
+  .modal .buttons .action{justify-content:center;width:100%}
+  .modal .cancel{background:transparent;border-color:transparent;box-shadow:none;color:var(--ink-soft)}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,80px);background:var(--ink);color:var(--panel);
+    padding:13px 20px;border-radius:14px;font-weight:700;font-size:.95rem;z-index:50;
+    box-shadow:var(--shadow);transition:transform .3s ease,opacity .3s ease;max-width:min(92vw,460px);text-align:center;
+    opacity:0;visibility:hidden;pointer-events:none;
+  }
+  .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+    .stage{order:1}
+    .panel{
+      order:2;border-right:none;border-top:1px solid var(--line);
+      max-height:37dvh;padding:12px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+    .panel h1{font-size:1.7rem}
+    .panel .sub{display:none}
+    .topbar{padding:10px 12px 0;flex-wrap:nowrap;gap:7px}
+    .title-input{flex:1 1 auto;min-width:0;font-size:1.2rem;min-height:46px;padding:8px 11px}
+    .action{padding:8px 11px;min-height:46px;font-size:.88rem;flex:0 0 auto}
+    #copy{font-size:0;gap:0;padding:8px 12px}
+    .hide-mobile{display:none}
+    .canvas-wrap{padding:10px 12px 12px}
+    .tools{grid-template-columns:repeat(5,1fr)}
+    .tool{min-height:54px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="panel" aria-label="Herramientas de dibujo">
+    <h1>Dibuja <span class="azul">y guarda</span></h1>
+    <p class="sub">Tu mesa de dibujo: pinta con el dedo, el ratón o el lápiz, y guarda tu obra o mándala por correo.</p>
+
+    <section class="group">
+      <h2>Herramienta</h2>
+      <div class="tools" id="tools">
+        <button class="tool" data-tool="pincel" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M17 3c1.5 2 1 5-1.5 7L9 16.5c-2 .5-4.5 1-6 1 .5-1.5 1-4 1.5-6L11 5C13 2.5 15.5 1.5 17 3z"/><path d="M9 16.5 4.5 21"/></svg>
+          Pincel
+        </button>
+        <button class="tool" data-tool="lapiz" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/></svg>
+          Lápiz
+        </button>
+        <button class="tool" data-tool="rotulador" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M5 19l-1 2 2-1L17 9l-3-3L5 19z"/><path d="M14 6l3 3M17 3l4 4-3 3-4-4 3-3z"/></svg>
+          Rotulador
+        </button>
+        <button class="tool" data-tool="acuarela" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M12 3c3 4.5 6 8 6 11a6 6 0 1 1-12 0c0-3 3-6.5 6-11z"/></svg>
+          Acuarela
+        </button>
+        <button class="tool" data-tool="tinta" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M6 21h12M8 21v-6l4-9 4 9v6"/><path d="M12 6v6"/></svg>
+          Tinta
+        </button>
+        <button class="tool" data-tool="relleno" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7-7-7z"/><path d="M19 15c1 1.6 2 2.8 2 4a2 2 0 1 1-4 0c0-1.2 1-2.4 2-4z"/></svg>
+          Relleno
+        </button>
+        <button class="tool" data-tool="goma" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M7 21h13M5 16l9.5-9.5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L12 19H8l-3-3z"/></svg>
+          Goma
+        </button>
+        <button class="tool" data-tool="cuentagotas" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M14 4l6 6-9 9H5v-6l9-9z"/><path d="M12 6l6 6M5 21c-1 0-2-.5-2-1.5C3 18 4.5 17 5 17c.5 0 2 1 2 2.5C7 20.5 6 21 5 21z"/></svg>
+          Pipeta
+        </button>
+        <button class="tool" data-tool="linea" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M4 20L20 4"/></svg>
+          Línea
+        </button>
+        <button class="tool" data-tool="circulo" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></svg>
+          Círculo
+        </button>
+        <button class="tool" data-tool="rectangulo" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+          Cuadro
+        </button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Colores</h2>
+      <div class="palette" id="palette"></div>
+      <label class="custom-color">
+        <input type="color" id="customColor" value="#1d4e89" aria-label="Elegir un color a tu gusto">
+        Otro color…
+        <span class="current-color"><span class="current-dot" id="currentDot"></span><span id="currentHex">#1D4E89</span></span>
+      </label>
+    </section>
+
+    <section class="group">
+      <h2>Pincel</h2>
+      <div class="slider-row">
+        <label for="size">Grosor</label>
+        <input type="range" id="size" min="1" max="90" value="14">
+        <div class="brush-preview"><span id="brushDot"></span></div>
+      </div>
+      <div class="slider-row">
+        <label for="opacity">Opacidad</label>
+        <input type="range" id="opacity" min="10" max="100" value="100">
+        <output id="opacityOut" for="opacity">100%</output>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Papel</h2>
+      <div class="papers" id="papers"></div>
+    </section>
+
+    <section class="group">
+      <h2>Lienzo</h2>
+      <select class="format" id="format" aria-label="Formato del lienzo">
+        <option value="vertical" selected>Vertical · como una publicación (4:5)</option>
+        <option value="cuadrado">Cuadrado (1:1)</option>
+        <option value="horizontal">Horizontal (5:4)</option>
+        <option value="panoramico">Panorámico (16:9)</option>
+      </select>
+      <div class="toggles" style="margin-top:10px">
+        <label class="toggle">
+          <input type="checkbox" id="symmetry">
+          <span>Simetría espejo<small>Lo que dibujes a un lado se repite al otro</small></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="fillShape">
+          <span>Rellenar las formas<small>Círculos y cuadros macizos, no solo el borde</small></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="grid">
+          <span>Cuadrícula de guía<small>No sale en la imagen guardada</small></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Corregir</h2>
+      <div class="history-row">
+        <button class="hist" id="undo" disabled>
+          <svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/></svg>
+          Deshacer
+        </button>
+        <button class="hist" id="redo" disabled>
+          <svg viewBox="0 0 24 24"><path d="M16 5l5 5-5 5"/><path d="M21 10H10a6 6 0 0 0 0 12h3"/></svg>
+          Rehacer
+        </button>
+        <button class="hist danger" id="clear">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+          Borrar todo
+        </button>
+      </div>
+      <p class="tip">Consejo: con <b>Tinta</b>, si mueves rápido el trazo sale fino y si vas despacio, grueso, como con la plumilla. La <b>Acuarela</b> se oscurece al pasar varias veces por el mismo sitio.</p>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <div class="topbar">
+      <input class="title-input" id="title" type="text" maxlength="60"
+             placeholder="Ponle título a tu dibujo…" aria-label="Título del dibujo">
+      <button class="action primary" id="save">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+        Guardar
+      </button>
+      <button class="action mail" id="mail">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span><span class="hide-mobile">Por </span>Correo</span>
+      </button>
+      <button class="action" id="copy" aria-label="Copiar la imagen">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copiar
+      </button>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="paper-sheet" id="sheet">
+        <canvas id="canvas" width="1600" height="2000" aria-label="Lienzo para dibujar"></canvas>
+        <div class="grid-overlay" id="gridOverlay"></div>
+        <div class="hint" id="hint">Toca aquí y empieza a dibujar…</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="backdrop" id="mailBackdrop" role="dialog" aria-modal="true" aria-labelledby="mailTitle">
+  <div class="modal">
+    <h2 id="mailTitle">Enviar tu dibujo por correo</h2>
+    <p>Tu dibujo viaja como imagen adjunta. En el móvil, la forma más fácil es
+       <b>compartirlo y elegir tu app de correo</b>: la imagen ya va adjunta.
+       Si prefieres, también puedes descargarla y adjuntarla tú en un correo nuevo.</p>
+    <label for="mailTo">¿A quién se lo mandas? (opcional)</label>
+    <input type="email" id="mailTo" placeholder="nombre@ejemplo.com" autocomplete="email">
+    <div class="buttons">
+      <button class="action primary" id="mailShare">
+        <svg viewBox="0 0 24 24"><path d="M12 15V4M8 7l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>
+        Compartir con la imagen adjunta
+      </button>
+      <button class="action" id="mailDownload">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        Descargar y abrir mi correo
+      </button>
+      <button class="action cancel" id="mailCancel">Ahora no, sigo dibujando</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="clearBackdrop" role="dialog" aria-modal="true" aria-labelledby="clearTitle">
+  <div class="modal">
+    <h2 id="clearTitle">¿Borrar todo el dibujo?</h2>
+    <p>El papel se quedará en blanco. Podrás recuperarlo con <b>Deshacer</b> si te arrepientes.</p>
+    <div class="buttons">
+      <button class="action mail" id="clearYes">Sí, papel en blanco</button>
+      <button class="action cancel" id="clearNo">No, déjalo como está</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var canvas = document.getElementById("canvas");
+  var ctx = canvas.getContext("2d", { willReadFrequently: true });
+  var sheet = document.getElementById("sheet");
+  var wrap = document.getElementById("canvasWrap");
+  var hint = document.getElementById("hint");
+
+  var state = {
+    tool: "pincel",
+    color: "#1d4e89",
+    size: 14,
+    opacity: 1,
+    paper: "#fffdf8",
+    paperDark: false,
+    drawing: false,
+    dirty: false,
+    last: null,
+    lastTime: 0,
+    shapeStart: null,
+    snapshot: null
+  };
+
+  /* ---------- Colores y papeles ---------- */
+  var COLORS = [
+    ["#1d4e89","Azul tinta"],["#2e7fc2","Azul cielo"],["#37a6a0","Turquesa"],
+    ["#3f7d3a","Verde hoja"],["#8fbf4d","Verde lima"],["#f2c531","Amarillo"],
+    ["#e8842c","Naranja"],["#c2542b","Terracota"],["#c22f2f","Rojo"],
+    ["#e56b9a","Rosa"],["#7b4fa6","Violeta"],["#4a3220","Marrón"],
+    ["#8a6b4a","Siena"],["#6b6b6b","Gris"],["#1c1c1c","Negro"],["#ffffff","Blanco"]
+  ];
+  var PAPERS = [
+    ["#fffdf8","Blanco",false],["#f7ecd4","Marfil",false],["#e6cf9f","Kraft",false],
+    ["#dbe7f4","Azul pálido",false],["#22314a","Azul noche",true],["#191919","Negro",true]
+  ];
+
+  var palette = document.getElementById("palette");
+  COLORS.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "swatch";
+    b.style.background = c[0];
+    b.title = c[1];
+    b.setAttribute("aria-label", "Color " + c[1]);
+    b.setAttribute("aria-pressed", c[0] === state.color ? "true" : "false");
+    b.dataset.color = c[0];
+    b.addEventListener("click", function(){ setColor(c[0]); });
+    palette.appendChild(b);
+  });
+
+  var papersEl = document.getElementById("papers");
+  PAPERS.forEach(function(p){
+    var b = document.createElement("button");
+    b.className = "paper";
+    b.setAttribute("aria-pressed", p[0] === state.paper ? "true" : "false");
+    b.dataset.paper = p[0];
+    var i = document.createElement("i");
+    i.style.background = p[0];
+    b.appendChild(i);
+    b.appendChild(document.createTextNode(p[1]));
+    b.addEventListener("click", function(){
+      state.paper = p[0];
+      state.paperDark = p[2];
+      sheet.style.background = p[0];
+      hint.classList.toggle("on-dark", p[2]);
+      papersEl.querySelectorAll(".paper").forEach(function(el){
+        el.setAttribute("aria-pressed", el.dataset.paper === p[0] ? "true" : "false");
+      });
+    });
+    papersEl.appendChild(b);
+  });
+
+  var customColor = document.getElementById("customColor");
+  var currentDot = document.getElementById("currentDot");
+  var currentHex = document.getElementById("currentHex");
+  function setColor(hex){
+    state.color = hex;
+    customColor.value = hex;
+    currentDot.style.background = hex;
+    currentHex.textContent = hex.toUpperCase();
+    palette.querySelectorAll(".swatch").forEach(function(el){
+      el.setAttribute("aria-pressed", el.dataset.color.toLowerCase() === hex.toLowerCase() ? "true" : "false");
+    });
+    updateBrushDot();
+    if (state.tool === "goma") setTool("pincel");
+  }
+  customColor.addEventListener("input", function(){ setColor(customColor.value); });
+
+  /* ---------- Herramientas ---------- */
+  var toolsEl = document.getElementById("tools");
+  function setTool(tool){
+    state.tool = tool;
+    toolsEl.querySelectorAll(".tool").forEach(function(el){
+      el.setAttribute("aria-pressed", el.dataset.tool === tool ? "true" : "false");
+    });
+    canvas.style.cursor = tool === "relleno" ? "pointer" : (tool === "cuentagotas" ? "copy" : "crosshair");
+  }
+  toolsEl.addEventListener("click", function(e){
+    var btn = e.target.closest(".tool");
+    if (btn) setTool(btn.dataset.tool);
+  });
+
+  /* ---------- Grosor y opacidad ---------- */
+  var sizeInput = document.getElementById("size");
+  var opacityInput = document.getElementById("opacity");
+  var opacityOut = document.getElementById("opacityOut");
+  var brushDot = document.getElementById("brushDot");
+  function updateBrushDot(){
+    var d = Math.max(3, Math.min(38, state.size * 0.55));
+    brushDot.style.width = d + "px";
+    brushDot.style.height = d + "px";
+    brushDot.style.background = state.tool === "goma" ? "#bbb" : state.color;
+    brushDot.style.opacity = state.opacity;
+  }
+  sizeInput.addEventListener("input", function(){
+    state.size = Number(sizeInput.value);
+    updateBrushDot();
+  });
+  opacityInput.addEventListener("input", function(){
+    state.opacity = Number(opacityInput.value) / 100;
+    opacityOut.textContent = opacityInput.value + "%";
+    updateBrushDot();
+  });
+  updateBrushDot();
+
+  /* ---------- Historial ---------- */
+  var undoStack = [], redoStack = [];
+  var undoBtn = document.getElementById("undo");
+  var redoBtn = document.getElementById("redo");
+  function refreshHistory(){
+    undoBtn.disabled = undoStack.length === 0;
+    redoBtn.disabled = redoStack.length === 0;
+  }
+  function pushHistory(){
+    undoStack.push(canvas.toDataURL());
+    if (undoStack.length > 25) undoStack.shift();
+    redoStack.length = 0;
+    refreshHistory();
+  }
+  function restore(dataUrl){
+    var img = new Image();
+    img.onload = function(){
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+    };
+    img.src = dataUrl;
+  }
+  undoBtn.addEventListener("click", function(){
+    if (!undoStack.length) return;
+    redoStack.push(canvas.toDataURL());
+    restore(undoStack.pop());
+    refreshHistory();
+  });
+  redoBtn.addEventListener("click", function(){
+    if (!redoStack.length) return;
+    undoStack.push(canvas.toDataURL());
+    restore(redoStack.pop());
+    refreshHistory();
+  });
+
+  /* ---------- Tamaño en pantalla ---------- */
+  function fitCanvas(){
+    var w = wrap.clientWidth - 8, h = wrap.clientHeight - 8;
+    if (w <= 0 || h <= 0) return;
+    var ratio = canvas.width / canvas.height;
+    var cw = w, ch = w / ratio;
+    if (ch > h){ ch = h; cw = h * ratio; }
+    canvas.style.width = Math.floor(cw) + "px";
+    canvas.style.height = Math.floor(ch) + "px";
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(wrap);
+  window.addEventListener("resize", fitCanvas);
+  fitCanvas();
+
+  /* ---------- Formato del lienzo ---------- */
+  var FORMATS = {
+    vertical: [1600, 2000],
+    cuadrado: [1800, 1800],
+    horizontal: [2000, 1600],
+    panoramico: [1920, 1080]
+  };
+  document.getElementById("format").addEventListener("change", function(e){
+    var dims = FORMATS[e.target.value];
+    if (!dims || (dims[0] === canvas.width && dims[1] === canvas.height)) return;
+    var keep = document.createElement("canvas");
+    keep.width = canvas.width; keep.height = canvas.height;
+    keep.getContext("2d").drawImage(canvas, 0, 0);
+    canvas.width = dims[0]; canvas.height = dims[1];
+    var scale = Math.min(dims[0] / keep.width, dims[1] / keep.height);
+    var nw = keep.width * scale, nh = keep.height * scale;
+    ctx.clearRect(0, 0, dims[0], dims[1]);
+    ctx.drawImage(keep, (dims[0] - nw) / 2, (dims[1] - nh) / 2, nw, nh);
+    undoStack.length = 0; redoStack.length = 0; refreshHistory();
+    fitCanvas();
+    toast("Lienzo cambiado de formato, tu dibujo sigue ahí.");
+  });
+
+  /* ---------- Ayudas de color ---------- */
+  function hexToRgb(hex){
+    var n = parseInt(hex.slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function rgba(hex, alpha){
+    var c = hexToRgb(hex);
+    return "rgba(" + c.r + "," + c.g + "," + c.b + "," + alpha + ")";
+  }
+
+  function pos(e){
+    var r = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * canvas.width / r.width,
+      y: (e.clientY - r.top) * canvas.height / r.height
+    };
+  }
+  function symmetryOn(){ return document.getElementById("symmetry").checked; }
+  function mirror(p){ return { x: canvas.width - p.x, y: p.y }; }
+
+  function toolStyle(){
+    switch (state.tool){
+      case "lapiz":     return { alpha: 0.75, widthMul: 0.45 };
+      case "rotulador": return { alpha: 0.45, widthMul: 1.7 };
+      case "acuarela":  return { alpha: 0.16, widthMul: 2.4 };
+      case "tinta":     return { alpha: 0.95, widthMul: 0.8 };
+      default:          return { alpha: 1,    widthMul: 1 };
+    }
+  }
+
+  function drawSegment(a, b, width){
+    var style = toolStyle();
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (state.tool === "goma"){
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.strokeStyle = "rgba(0,0,0," + Math.max(0.25, state.opacity) + ")";
+      ctx.lineWidth = width * 1.8;
+    } else {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = rgba(state.color, style.alpha * state.opacity);
+      ctx.lineWidth = Math.max(1, width * style.widthMul);
+      if (state.tool === "acuarela"){
+        ctx.shadowColor = rgba(state.color, 0.35 * state.opacity);
+        ctx.shadowBlur = width * 1.4;
+      }
+    }
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    if (state.tool === "lapiz"){
+      ctx.strokeStyle = rgba(state.color, 0.3 * state.opacity);
+      ctx.lineWidth = Math.max(1, width * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(a.x + width * 0.22, a.y + width * 0.14);
+      ctx.lineTo(b.x + width * 0.22, b.y + width * 0.14);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDot(p, width){
+    drawSegment(p, { x: p.x + 0.01, y: p.y + 0.01 }, width);
+    if (symmetryOn()) drawSegment(mirror(p), mirror({ x: p.x + 0.01, y: p.y + 0.01 }), width);
+  }
+
+  /* ---------- Relleno (cubo) ---------- */
+  function floodFill(startX, startY){
+    var w = canvas.width, h = canvas.height;
+    var img = ctx.getImageData(0, 0, w, h);
+    var data = img.data;
+    var sx = Math.floor(startX), sy = Math.floor(startY);
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
+    var startIdx = (sy * w + sx) * 4;
+    var tr = data[startIdx], tg = data[startIdx + 1], tb = data[startIdx + 2], ta = data[startIdx + 3];
+    var fill = hexToRgb(state.color);
+    var fa = Math.round(255 * state.opacity);
+    if (Math.abs(tr - fill.r) < 8 && Math.abs(tg - fill.g) < 8 &&
+        Math.abs(tb - fill.b) < 8 && Math.abs(ta - fa) < 8) return;
+    var tol = 42;
+    function matches(idx){
+      return Math.abs(data[idx] - tr) <= tol &&
+             Math.abs(data[idx + 1] - tg) <= tol &&
+             Math.abs(data[idx + 2] - tb) <= tol &&
+             Math.abs(data[idx + 3] - ta) <= tol;
+    }
+    var stack = [[sx, sy]];
+    var seen = new Uint8Array(w * h);
+    while (stack.length){
+      var pt = stack.pop();
+      var x = pt[0], y = pt[1];
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      var p = y * w + x;
+      if (seen[p]) continue;
+      var idx = p * 4;
+      if (!matches(idx)) continue;
+      seen[p] = 1;
+      data[idx] = fill.r; data[idx + 1] = fill.g; data[idx + 2] = fill.b; data[idx + 3] = fa;
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  /* ---------- Pipeta ---------- */
+  function pickColor(p){
+    var x = Math.max(0, Math.min(canvas.width - 1, Math.floor(p.x)));
+    var y = Math.max(0, Math.min(canvas.height - 1, Math.floor(p.y)));
+    var d = ctx.getImageData(x, y, 1, 1).data;
+    var paper = hexToRgb(state.paper);
+    var a = d[3] / 255;
+    var r = Math.round(d[0] * a + paper.r * (1 - a));
+    var g = Math.round(d[1] * a + paper.g * (1 - a));
+    var b = Math.round(d[2] * a + paper.b * (1 - a));
+    var hex = "#" + [r, g, b].map(function(v){
+      return v.toString(16).padStart(2, "0");
+    }).join("");
+    setColor(hex);
+    setTool("pincel");
+    toast("Color cogido: " + hex.toUpperCase() + ". A pintar con él.");
+  }
+
+  /* ---------- Formas ---------- */
+  function drawShape(a, b){
+    var fillIt = document.getElementById("fillShape").checked;
+    function one(p, q){
+      ctx.save();
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = rgba(state.color, state.opacity);
+      ctx.fillStyle = rgba(state.color, state.opacity);
+      ctx.lineWidth = Math.max(1, state.size);
+      ctx.beginPath();
+      if (state.tool === "linea"){
+        ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+      } else if (state.tool === "circulo"){
+        ctx.ellipse((p.x + q.x) / 2, (p.y + q.y) / 2,
+                    Math.abs(q.x - p.x) / 2, Math.abs(q.y - p.y) / 2, 0, 0, Math.PI * 2);
+        if (fillIt) ctx.fill(); else ctx.stroke();
+      } else if (state.tool === "rectangulo"){
+        var x = Math.min(p.x, q.x), y = Math.min(p.y, q.y);
+        var w = Math.abs(q.x - p.x), h = Math.abs(q.y - p.y);
+        if (fillIt) ctx.fillRect(x, y, w, h); else ctx.strokeRect(x, y, w, h);
+      }
+      ctx.restore();
+    }
+    one(a, b);
+    if (symmetryOn()) one(mirror(a), mirror(b));
+  }
+  function isShape(){ return state.tool === "linea" || state.tool === "circulo" || state.tool === "rectangulo"; }
+
+  /* ---------- Dibujar con el puntero ---------- */
+  canvas.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    var p = pos(e);
+    hint.classList.add("gone");
+
+    if (state.tool === "cuentagotas"){ pickColor(p); return; }
+    if (state.tool === "relleno"){
+      pushHistory();
+      floodFill(p.x, p.y);
+      if (symmetryOn()) floodFill(canvas.width - p.x, p.y);
+      state.dirty = true;
+      return;
+    }
+    pushHistory();
+    state.drawing = true;
+    state.dirty = true;
+    state.last = p;
+    state.lastTime = performance.now();
+
+    if (isShape()){
+      state.shapeStart = p;
+      state.snapshot = document.createElement("canvas");
+      state.snapshot.width = canvas.width;
+      state.snapshot.height = canvas.height;
+      state.snapshot.getContext("2d").drawImage(canvas, 0, 0);
+    } else {
+      var pressure = e.pointerType === "pen" && e.pressure > 0 ? 0.35 + e.pressure : 1;
+      drawDot(p, state.size * pressure);
+    }
+  });
+
+  canvas.addEventListener("pointermove", function(e){
+    if (!state.drawing) return;
+    e.preventDefault();
+    var p = pos(e);
+
+    if (isShape()){
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(state.snapshot, 0, 0);
+      drawShape(state.shapeStart, p);
+      return;
+    }
+
+    var now = performance.now();
+    var dt = Math.max(1, now - state.lastTime);
+    var dist = Math.hypot(p.x - state.last.x, p.y - state.last.y);
+    var pressure = e.pointerType === "pen" && e.pressure > 0 ? 0.35 + e.pressure : 1;
+    var width = state.size * pressure;
+    if (state.tool === "tinta"){
+      var speed = dist / dt; /* píxeles por ms */
+      width = state.size * Math.max(0.22, Math.min(1.5, 1.15 - speed * 0.55)) * pressure;
+    }
+    /* pasos intermedios para que el trazo rápido no salga a saltos */
+    var steps = Math.max(1, Math.floor(dist / Math.max(2, width * 0.35)));
+    var prev = state.last;
+    for (var i = 1; i <= steps; i++){
+      var mid = {
+        x: state.last.x + (p.x - state.last.x) * i / steps,
+        y: state.last.y + (p.y - state.last.y) * i / steps
+      };
+      drawSegment(prev, mid, width);
+      if (symmetryOn()) drawSegment(mirror(prev), mirror(mid), width);
+      prev = mid;
+    }
+    state.last = p;
+    state.lastTime = now;
+  });
+
+  function endStroke(){
+    state.drawing = false;
+    state.shapeStart = null;
+    state.snapshot = null;
+  }
+  canvas.addEventListener("pointerup", endStroke);
+  canvas.addEventListener("pointercancel", endStroke);
+  canvas.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  /* ---------- Cuadrícula ---------- */
+  document.getElementById("grid").addEventListener("change", function(e){
+    document.getElementById("gridOverlay").classList.toggle("on", e.target.checked);
+  });
+
+  /* ---------- Borrar todo ---------- */
+  var clearBackdrop = document.getElementById("clearBackdrop");
+  document.getElementById("clear").addEventListener("click", function(){
+    clearBackdrop.classList.add("open");
+  });
+  document.getElementById("clearNo").addEventListener("click", function(){
+    clearBackdrop.classList.remove("open");
+  });
+  document.getElementById("clearYes").addEventListener("click", function(){
+    pushHistory();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hint.classList.remove("gone");
+    clearBackdrop.classList.remove("open");
+    toast("Papel en blanco. A empezar de nuevo.");
+  });
+
+  /* ---------- Exportar ---------- */
+  var titleInput = document.getElementById("title");
+  function fileName(){
+    var t = titleInput.value.trim().toLowerCase()
+      .normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return (t || "mi-dibujo") + ".png";
+  }
+  function exportBlob(cb){
+    var out = document.createElement("canvas");
+    out.width = canvas.width; out.height = canvas.height;
+    var octx = out.getContext("2d");
+    octx.fillStyle = state.paper;
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.drawImage(canvas, 0, 0);
+    out.toBlob(cb, "image/png");
+  }
+  function download(blob){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = fileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+
+  document.getElementById("save").addEventListener("click", function(){
+    exportBlob(function(blob){
+      if (!blob){ toast("Uy, no se pudo crear la imagen. Prueba otra vez."); return; }
+      download(blob);
+      state.dirty = false;
+      toast("Guardado como " + fileName() + ". Búscalo en tus descargas o fotos.");
+    });
+  });
+
+  document.getElementById("copy").addEventListener("click", function(){
+    if (!navigator.clipboard || typeof ClipboardItem === "undefined"){
+      toast("Este navegador no deja copiar imágenes. Usa Guardar.");
+      return;
+    }
+    exportBlob(function(blob){
+      if (!blob){ toast("Uy, no se pudo crear la imagen."); return; }
+      navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(function(){
+        toast("Imagen copiada. Pégala donde quieras.");
+      }).catch(function(){
+        toast("No se pudo copiar. Usa Guardar y adjúntala desde tus fotos.");
+      });
+    });
+  });
+
+  /* ---------- Correo ---------- */
+  var mailBackdrop = document.getElementById("mailBackdrop");
+  document.getElementById("mail").addEventListener("click", function(){
+    mailBackdrop.classList.add("open");
+  });
+  document.getElementById("mailCancel").addEventListener("click", function(){
+    mailBackdrop.classList.remove("open");
+  });
+  [mailBackdrop, clearBackdrop].forEach(function(bd){
+    bd.addEventListener("click", function(e){
+      if (e.target === bd) bd.classList.remove("open");
+    });
+  });
+
+  function drawingTitle(){
+    return titleInput.value.trim() || "Mi dibujo";
+  }
+  document.getElementById("mailShare").addEventListener("click", function(){
+    exportBlob(function(blob){
+      if (!blob){ toast("Uy, no se pudo crear la imagen."); return; }
+      var file = new File([blob], fileName(), { type: "image/png" });
+      var shareData = {
+        title: drawingTitle(),
+        text: "Te mando mi dibujo «" + drawingTitle() + "», hecho en Dibuja y guarda.",
+        files: [file]
+      };
+      if (navigator.canShare && navigator.canShare(shareData)){
+        navigator.share(shareData).then(function(){
+          mailBackdrop.classList.remove("open");
+          state.dirty = false;
+          toast("¡Enviado! Tu dibujo va de camino.");
+        }).catch(function(err){
+          if (err && err.name !== "AbortError"){
+            toast("No se pudo compartir. Prueba con «Descargar y abrir mi correo».");
+          }
+        });
+      } else {
+        toast("Aquí no se puede adjuntar directo: te lo descargo y abro tu correo para que lo adjuntes.");
+        downloadAndMail(blob);
+      }
+    });
+  });
+
+  function downloadAndMail(blob){
+    download(blob);
+    var to = document.getElementById("mailTo").value.trim();
+    var subject = encodeURIComponent("Mi dibujo: " + drawingTitle());
+    var body = encodeURIComponent(
+      "Hola,\n\nTe mando mi dibujo «" + drawingTitle() + "».\n" +
+      "La imagen se acaba de descargar en este dispositivo: adjúntala a este correo antes de enviarlo.\n\n" +
+      "Hecho en Dibuja y guarda."
+    );
+    mailBackdrop.classList.remove("open");
+    toast("Imagen descargada. Se abre tu correo: adjúntala y envía.");
+    setTimeout(function(){
+      var link = document.createElement("a");
+      link.href = "mailto:" + encodeURIComponent(to) + "?subject=" + subject + "&body=" + body;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }, 700);
+  }
+  document.getElementById("mailDownload").addEventListener("click", function(){
+    exportBlob(function(blob){
+      if (!blob){ toast("Uy, no se pudo crear la imagen."); return; }
+      downloadAndMail(blob);
+    });
+  });
+
+  /* ---------- Avisos y atajos ---------- */
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 3800);
+  }
+
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "select" || tag === "textarea") return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){
+      e.preventDefault();
+      if (e.shiftKey) redoBtn.click(); else undoBtn.click();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){
+      e.preventDefault();
+      document.getElementById("save").click();
+    }
+  });
+
+  window.addEventListener("beforeunload", function(e){
+    if (state.dirty){
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+
+  function fitPlaceholder(){
+    titleInput.placeholder = window.innerWidth <= 820 ? "Título…" : "Ponle título a tu dibujo…";
+  }
+  window.addEventListener("resize", fitPlaceholder);
+  fitPlaceholder();
+  setColor(state.color);
+  refreshHistory();
+})();
+</script>
+</body>
+</html>
