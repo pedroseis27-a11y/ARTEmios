@@ -1519,7 +1519,12 @@
 .gh-ver:hover{background:#75502c}
 .gh-carta:not(.gh-central) .gh-ver{opacity:.0;pointer-events:none}
 .gh-carta.gh-central .gh-ver{opacity:1}
-.gh-controles{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px}
+.gh-pie{text-align:center;padding:2px 16px 0}
+.gh-pie h3{margin:0;font-size:1.35rem;color:#5a4028}
+.gh-pie p{margin:4px 0 10px;color:#8a6a45}
+.gh-pie p strong{color:#1d4e89}
+.gh-ver-esta{border:0;border-radius:999px;background:#1d4e89;color:#fff;font:inherit;font-weight:700;padding:10px 26px;cursor:pointer;box-shadow:0 6px 16px rgba(29,78,137,.3)}
+.gh-controles{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px}
 .gh-controles button{width:44px;height:44px;border-radius:50%;border:1px solid #c9a86a;background:#fffaf0;color:#5a4028;font-size:20px;cursor:pointer}
 .gh-barra{height:5px;background:#e9dcc0;border-radius:99px;margin:12px auto 0;max-width:420px;overflow:hidden}
 .gh-barra i{display:block;height:100%;background:#1d4e89;border-radius:99px;will-change:width}
@@ -2041,6 +2046,11 @@ alter table public.resenas
   <p style="text-align:center;padding:0 16px;">Desliza de lado para pasar mis obras, como las páginas de un álbum. En cada una ves su precio y puedes tocar «Ver obra» para abrir su ficha.</p>
   <div class="gh-filtros" id="ghFiltros"></div>
   <div class="gh-escena" id="ghEscena" aria-label="Galería horizontal de obras"></div>
+  <div class="gh-pie">
+    <h3 id="ghTitulo"></h3>
+    <p id="ghMeta"></p>
+    <button type="button" class="gh-ver-esta" id="ghVerEsta">Ver esta obra</button>
+  </div>
   <div class="gh-controles">
     <button type="button" id="ghPrev" aria-label="Obra anterior">‹</button>
     <span id="ghContador"></span>
@@ -5407,6 +5417,21 @@ function buyCart() {
     }
     var cercano = Math.round(limite(pos));
     contador.textContent = visibles.length ? (cercano + 1) + " / " + visibles.length : "0 / 0";
+    if (cercano !== pintar._ultimo && visibles[cercano]) {
+      pintar._ultimo = cercano;
+      var o = visibles[cercano];
+      var t = document.getElementById("ghTitulo"), m = document.getElementById("ghMeta");
+      if (t) t.textContent = nombre(o);
+      if (m) {
+        var esFl = nombre(o) === "Flamenca";
+        var nd = esFl || NO_DISP.indexOf((o.nombre || "").trim().toLowerCase()) >= 0;
+        var precioTxt = nd ? (esFl ? "No disponible · versión de una referencia" : "No disponible")
+          : ((o.precio === null || o.precio === undefined || o.precio === "") ? "Precio a consultar" : o.precio + " €");
+        m.innerHTML = "";
+        m.appendChild(document.createTextNode([o.categoria, o.tecnica].filter(Boolean).join(" · ") + " · "));
+        var st = document.createElement("strong"); st.textContent = precioTxt; m.appendChild(st);
+      }
+    }
     barra.style.width = visibles.length > 1 ? (limite(pos) / (visibles.length - 1) * 100) + "%" : "100%";
   }
   var rafPendiente = false;
@@ -5448,7 +5473,7 @@ function buyCart() {
   }
   function aplicar(){
     visibles = obras.filter(function(o){ return filtro === "Todas" || o.categoria === filtro; });
-    animando = false; velocidad = 0; pos = 0; destino = 0;
+    animando = false; velocidad = 0; pos = 0; destino = 0; pintar._ultimo = -1;
     escena.innerHTML = ""; cartas = [];
     visibles.forEach(function(o, i){
       var fig = document.createElement("figure"); fig.className = "gh-carta";
@@ -5513,6 +5538,10 @@ function buyCart() {
     escena = document.getElementById("ghEscena"); filtros = document.getElementById("ghFiltros");
     contador = document.getElementById("ghContador"); barra = document.getElementById("ghBarra");
     if (!escena) return;
+    document.getElementById("ghVerEsta").addEventListener("click", function(){
+      var i = Math.round(limite(pos));
+      if (cartas[i]) cartas[i].click();
+    });
     document.getElementById("ghPrev").addEventListener("click", function(){ mover(-1); });
     document.getElementById("ghNext").addEventListener("click", function(){ mover(1); });
     document.addEventListener("keydown", function(e){
