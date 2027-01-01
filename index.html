@@ -1502,6 +1502,24 @@
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
 
 
+
+<style id="galeria-horizontal-css">
+#galeria-horizontal{padding:28px 0 10px;overflow:hidden}
+#galeria-horizontal .gh-filtros{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 14px;margin:10px 0 4px}
+#galeria-horizontal .gh-filtros button{border:1px solid #c9a86a;background:#fffaf0;color:#5a4028;border-radius:999px;padding:7px 14px;font:inherit;cursor:pointer}
+#galeria-horizontal .gh-filtros button.activo{background:#8a5a33;color:#fff;border-color:#8a5a33}
+.gh-escena{position:relative;height:min(62vh,520px);min-height:340px;perspective:1100px;touch-action:pan-y;cursor:grab}
+.gh-carta{position:absolute;left:50%;top:50%;width:min(72vw,340px);transform:translate(-50%,-50%);transition:transform .45s ease,opacity .45s ease;text-align:center}
+.gh-carta img{width:100%;height:min(46vh,380px);min-height:240px;object-fit:contain;background:#fffaf0;border:1px solid #e3cfa8;border-radius:14px;box-shadow:0 14px 34px rgba(90,64,40,.25);padding:8px;box-sizing:border-box}
+.gh-carta figcaption{margin-top:10px;color:#5a4028;font-weight:600}
+.gh-carta figcaption small{display:block;font-weight:400;color:#8a6a45}
+.gh-controles{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px}
+.gh-controles button{width:44px;height:44px;border-radius:50%;border:1px solid #c9a86a;background:#fffaf0;color:#5a4028;font-size:20px;cursor:pointer}
+.gh-barra{height:5px;background:#e9dcc0;border-radius:99px;margin:12px auto 0;max-width:420px;overflow:hidden}
+.gh-barra i{display:block;height:100%;background:#1d4e89;border-radius:99px;transition:width .3s}
+@media(max-width:640px){.gh-carta{width:76vw}.gh-escena{height:56vh}}
+</style>
+
 </head>
 
 <body>
@@ -2010,7 +2028,21 @@ alter table public.resenas
 
 
 
-    <section class="antequera-strip" id="antequera-tinta-azul">
+    
+<section id="galeria-horizontal">
+  <h2 class="section-title">Galería</h2>
+  <p style="text-align:center;padding:0 16px;">Desliza de lado para pasar mis obras, como las páginas de un álbum. Toca una para ver su ficha.</p>
+  <div class="gh-filtros" id="ghFiltros"></div>
+  <div class="gh-escena" id="ghEscena" aria-label="Galería horizontal de obras"></div>
+  <div class="gh-controles">
+    <button type="button" id="ghPrev" aria-label="Obra anterior">‹</button>
+    <span id="ghContador"></span>
+    <button type="button" id="ghNext" aria-label="Obra siguiente">›</button>
+  </div>
+  <div class="gh-barra"><i id="ghBarra"></i></div>
+</section>
+
+<section class="antequera-strip" id="antequera-tinta-azul">
       <h2>Antequera en tinta china azul</h2>
       <p>Mi serie de Antequera dibujada en tinta china azul: el Dólmen de Menga, la Peña de los Enamorados, El Torcal, la Alcazaba y la Plaza de las Descalzas. Cinco rincones de mi tierra, un solo color.</p>
       <p style="margin-top:12px;"><a href="#galeria" onclick="return irATintaChina(event)">Ver los dibujos de tinta china</a></p>
@@ -2332,7 +2364,7 @@ gallery.innerHTML = "";
 
 data.forEach(obra => {
   // Quitadas de la web por Pedro (20 y 21-12-2026); siguen en su panel de administración
-  if (["joker", "demogorgon", "medusa", "spiderman", "representación del cuerpo humano", "representacion del cuerpo humano", "cuerpo humano", "angel guardián, no te dejes engañar", "angel guardian, no te dejes enganar", "ángel guardián, no te dejes engañar", "monini"].includes((obra.nombre || "").trim().toLowerCase())) return;
+  if (["__version_web__", "joker", "demogorgon", "medusa", "spiderman", "representación del cuerpo humano", "representacion del cuerpo humano", "cuerpo humano", "angel guardián, no te dejes engañar", "angel guardian, no te dejes enganar", "ángel guardián, no te dejes engañar", "monini"].includes((obra.nombre || "").trim().toLowerCase())) return;
   const esFlamenca = tituloBonito(obra.nombre) === "Flamenca";
   // No disponibles por Pedro (21-12-2026): visibles, sin compra
   const esNoDisponible = esFlamenca || ["sinking", "rickyeinstein", "rickieinstein", "jesus christ", "jesús", "jesus", "greece", "look at that", "spooky", "hammer"].includes((obra.nombre || "").trim().toLowerCase());
@@ -5262,5 +5294,155 @@ function buyCart() {
       }
     })();
   </script>
+
+<script id="version-web-artemios">
+(function(){
+  var VERSION_ACTUAL = "horizontal";
+  var NOMBRE_CONFIG = "__version_web__";
+  function destino(v){ return v === "clasica" ? "clasica.html" : "index.html"; }
+  async function leerVersion(){
+    try{
+      var r = await supabaseClient.from("obras").select("id,descripcion").eq("nombre", NOMBRE_CONFIG).maybeSingle();
+      if (r.error || !r.data) return null;
+      var v = (r.data.descripcion || "").trim();
+      return (v === "clasica" || v === "horizontal") ? v : null;
+    }catch(e){ return null; }
+  }
+  // Si Pedro revirtió la versión, llevar a todos los visitantes a la activa.
+  leerVersion().then(function(v){
+    if (v && v !== VERSION_ACTUAL && !/[?&]sinredirigir=1/.test(location.search)) {
+      location.replace(destino(v) + location.search + location.hash);
+    }
+  });
+  function pintarBoton(estado){
+    var panel = document.getElementById("adminPanel");
+    if (!panel || document.getElementById("versionWebBox")) return;
+    var box = document.createElement("div");
+    box.id = "versionWebBox";
+    box.style.cssText = "border:1px solid #c9a86a;background:#fffaf0;border-radius:12px;padding:14px;margin:0 0 18px;";
+    var otra = VERSION_ACTUAL === "horizontal" ? "clasica" : "horizontal";
+    var nombreActual = VERSION_ACTUAL === "horizontal" ? "Galería horizontal" : "Versión clásica";
+    var nombreOtra = otra === "horizontal" ? "Galería horizontal" : "Versión clásica";
+    box.innerHTML = "<h3 style='margin:0 0 6px;'>🖼️ Versión de la web</h3>" +
+      "<p style='margin:0 0 10px;'>Ahora se ve para todo el mundo: <strong>" + nombreActual + "</strong>.</p>" +
+      "<button class='add-art-button' type='button' id='versionWebBoton'>Revertir a " + nombreOtra + "</button>" +
+      "<p id='versionWebMensaje' style='margin:8px 0 0;'></p>";
+    panel.insertBefore(box, panel.children[2] || null);
+    document.getElementById("versionWebBoton").addEventListener("click", async function(){
+      var msg = document.getElementById("versionWebMensaje");
+      var btn = this; btn.disabled = true; msg.textContent = "Guardando…";
+      try{
+        var sesion = await supabaseClient.auth.getSession();
+        if (!sesion.data || !sesion.data.session) { msg.textContent = "Inicia sesión primero."; btn.disabled = false; return; }
+        var existente = await supabaseClient.from("obras").select("id").eq("nombre", NOMBRE_CONFIG).maybeSingle();
+        var res;
+        if (existente.data) {
+          res = await supabaseClient.from("obras").update({ descripcion: otra }).eq("id", existente.data.id);
+        } else {
+          res = await supabaseClient.from("obras").insert({
+            nombre: NOMBRE_CONFIG, descripcion: otra, precio: 0, tecnica: "", fecha: "",
+            imagen: "", stock: 0, orden: 9999, categoria: "Configuración"
+          });
+        }
+        if (res.error) throw res.error;
+        msg.textContent = "✅ Hecho. A partir de ahora todo el mundo verá: " + nombreOtra + ".";
+        setTimeout(function(){ location.replace(destino(otra)); }, 900);
+      }catch(e){
+        console.error(e);
+        msg.textContent = "❌ No se ha podido guardar: " + (e.message || e);
+        btn.disabled = false;
+      }
+    });
+  }
+  document.addEventListener("DOMContentLoaded", function(){ pintarBoton(); });
+  if (document.readyState !== "loading") pintarBoton();
+})();
+</script>
+
+<script id="galeria-horizontal-js">
+(function(){
+  var OCULTAS = ["joker","demogorgon","medusa","spiderman","representación del cuerpo humano","representacion del cuerpo humano","cuerpo humano","angel guardián, no te dejes engañar","angel guardian, no te dejes enganar","ángel guardián, no te dejes engañar","monini","__version_web__"];
+  var NO_DISP = ["sinking","rickyeinstein","rickieinstein","jesus christ","jesús","jesus","greece","look at that","spooky","hammer"];
+  var obras = [], visibles = [], indice = 0, filtro = "Todas";
+  var escena, filtros, contador, barra;
+  function nombre(o){ return (typeof tituloBonito === "function") ? tituloBonito(o.nombre) : o.nombre; }
+  function pintarFiltros(){
+    var cats = ["Todas"];
+    obras.forEach(function(o){ if (o.categoria && cats.indexOf(o.categoria) < 0) cats.push(o.categoria); });
+    filtros.innerHTML = "";
+    cats.forEach(function(c){
+      var b = document.createElement("button"); b.type = "button"; b.textContent = c;
+      if (c === filtro) b.className = "activo";
+      b.addEventListener("click", function(){ filtro = c; indice = 0; aplicar(); pintarFiltros(); });
+      filtros.appendChild(b);
+    });
+  }
+  function aplicar(){
+    visibles = obras.filter(function(o){ return filtro === "Todas" || o.categoria === filtro; });
+    if (indice >= visibles.length) indice = Math.max(0, visibles.length - 1);
+    escena.innerHTML = "";
+    visibles.forEach(function(o, i){
+      var fig = document.createElement("figure"); fig.className = "gh-carta";
+      var d = i - indice;
+      var x = d * 62, esc = d === 0 ? 1 : Math.max(.62, 1 - Math.abs(d) * .16);
+      var giro = d === 0 ? 0 : (d < 0 ? 34 : -34);
+      fig.style.transform = "translate(calc(-50% + " + x + "%),-50%) rotateY(" + giro + "deg) scale(" + esc + ")";
+      fig.style.zIndex = String(100 - Math.abs(d));
+      fig.style.opacity = Math.abs(d) > 3 ? "0" : String(1 - Math.abs(d) * .22);
+      fig.style.pointerEvents = Math.abs(d) > 3 ? "none" : "auto";
+      var img = document.createElement("img");
+      img.src = o.imagen; img.alt = nombre(o); img.loading = "lazy"; img.draggable = false;
+      var cap = document.createElement("figcaption");
+      cap.textContent = nombre(o);
+      var small = document.createElement("small");
+      small.textContent = [o.tecnica, o.fecha].filter(Boolean).join(" · ");
+      cap.appendChild(small);
+      fig.appendChild(img); fig.appendChild(cap);
+      fig.addEventListener("click", function(){
+        if (i !== indice) { indice = i; aplicar(); return; }
+        var esFlamenca = nombre(o) === "Flamenca";
+        var noDisp = esFlamenca || NO_DISP.indexOf((o.nombre || "").trim().toLowerCase()) >= 0;
+        if (typeof openArtDetail === "function") {
+          if (noDisp) openArtDetail(nombre(o), o.imagen, o.tecnica || "", o.fecha || "", o.descripcion || "",
+            esFlamenca ? "No disponible · versión de una referencia" : "No disponible", "", false);
+          else openArtDetail(nombre(o), o.imagen, o.tecnica || "", o.fecha || "", o.descripcion || "", o.precio);
+        }
+      });
+      escena.appendChild(fig);
+    });
+    contador.textContent = visibles.length ? (indice + 1) + " / " + visibles.length : "0 / 0";
+    barra.style.width = visibles.length ? ((indice + 1) / visibles.length * 100) + "%" : "0";
+  }
+  function mover(paso){ indice = Math.min(Math.max(0, indice + paso), Math.max(0, visibles.length - 1)); aplicar(); }
+  async function cargar(){
+    escena = document.getElementById("ghEscena"); filtros = document.getElementById("ghFiltros");
+    contador = document.getElementById("ghContador"); barra = document.getElementById("ghBarra");
+    if (!escena) return;
+    document.getElementById("ghPrev").addEventListener("click", function(){ mover(-1); });
+    document.getElementById("ghNext").addEventListener("click", function(){ mover(1); });
+    document.addEventListener("keydown", function(e){
+      if (e.key === "ArrowLeft") mover(-1); if (e.key === "ArrowRight") mover(1);
+    });
+    var x0 = null;
+    escena.addEventListener("pointerdown", function(e){ x0 = e.clientX; });
+    escena.addEventListener("pointerup", function(e){
+      if (x0 === null) return;
+      var dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) mover(dx < 0 ? 1 : -1);
+    });
+    try{
+      var r = await supabaseClient.from("obras").select("*").order("orden", { ascending: true });
+      if (r.error) throw r.error;
+      obras = (r.data || []).filter(function(o){
+        return o.imagen && OCULTAS.indexOf((o.nombre || "").trim().toLowerCase()) < 0;
+      });
+      pintarFiltros(); aplicar();
+    }catch(e){ console.error("Galería horizontal:", e); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", cargar);
+  else cargar();
+})();
+</script>
+
 </body>
 </html>
