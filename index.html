@@ -38,6 +38,7 @@
   <meta name="twitter:title" content="Pedro Mariscal | ARTEmios — Artista de Antequera">
   <meta name="twitter:description" content="Pedro Mariscal, artista de Antequera: tinta china azul, acuarela, óleo y rotuladores. Serie de Antequera, prints y 2º Premio PINTCA 2026. @artemios.web">
   <meta name="twitter:image" content="https://pedroseis27-a11y.github.io/ARTEmios/IMG_0821.jpg">
+  <meta name="twitter:image:alt" content="Obra de Pedro Mariscal Sánchez, artista de Antequera">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -1532,6 +1533,7 @@
   <h3>Panel de administración</h3>
 
   <p>🔐 Has iniciado sesión correctamente.</p>
+  <button class="add-art-button" type="button" onclick="cerrarSesionAdmin()" style="margin:8px 0 16px;">Cerrar sesión</button>
   <div id="estadisticasVisitas" class="estadisticas-visitas">
   <h3>📊 Visitas a ARTEmios</h3>
 
@@ -2141,6 +2143,14 @@ alter table public.resenas
       </div>
     </section>
 
+    <section id="privacidad" style="max-width:900px;margin:28px auto;padding:22px 24px;background:#fffdf8;border:1px solid #ddd5c7;border-radius:16px;text-align:left;color:#3f3a32;">
+      <h2 style="color:#756246;margin-bottom:10px;">Aviso de privacidad</h2>
+      <p style="margin-bottom:10px;">Esta es la web de Pedro Mariscal Sánchez (ARTEmios), artista de Antequera. Solo se guardan los datos que tú mismo dejas: el nombre, la obra y el comentario de una reseña si decides escribirla, y los datos de tu pedido cuando pulsas «Pedir por WhatsApp» y se los envías a Pedro por WhatsApp.</p>
+      <p style="margin-bottom:10px;">Esos datos se usan únicamente para mostrar las reseñas aprobadas y para preparar y responder tu pedido. También hay un contador de visitas anónimo para saber cuánta gente entra en la web, sin saber quién eres.</p>
+      <p style="margin-bottom:10px;">No hay cookies de rastreo ni publicidad, y tus datos no se venden ni se ceden a terceros para fines comerciales.</p>
+      <p>Si quieres que se borre una reseña tuya o cualquier dato que hayas dejado, escríbele a Pedro por <a href="https://wa.me/34624722610" target="_blank" rel="noopener">WhatsApp</a> o por <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">Instagram (@artemios.web)</a> y lo borra.</p>
+    </section>
+
   </main>
 
 
@@ -2151,6 +2161,7 @@ alter table public.resenas
       ·
       <a href="https://wa.me/34624722610" target="_blank" rel="noopener">WhatsApp 624 722 610</a>
     </p>
+    <p style="margin-top:10px;"><a href="#privacidad">Aviso de privacidad</a></p>
     <button class="footer-admin" onclick="abrirAdmin()">Administración</button>
   </footer>
   <button id="carritoFlotante" class="carrito-flotante" type="button" onclick="openCart()" aria-label="Abrir el carrito, 0 artículos, total 0 euros">
@@ -3195,11 +3206,26 @@ async function eliminarPrint(id) {
 
   cargarPrintsAdmin();
 }
-function abrirAdmin() {
+async function abrirAdmin() {
   document.getElementById("adminModal").classList.add("open");
-  cargarObrasAdmin();
-  cargarPrintsAdmin();
-  cargarEstadisticasVisitas();
+  const { data } = await supabaseClient.auth.getSession();
+  if (data && data.session) {
+    document.getElementById("adminLogin").style.display = "none";
+    document.getElementById("adminPanel").style.display = "block";
+    cargarObrasAdmin();
+    cargarPrintsAdmin();
+    cargarEstadisticasVisitas();
+  } else {
+    document.getElementById("adminPanel").style.display = "none";
+    document.getElementById("adminLogin").style.display = "block";
+  }
+}
+async function cerrarSesionAdmin() {
+  await supabaseClient.auth.signOut();
+  document.getElementById("adminPanel").style.display = "none";
+  document.getElementById("adminLogin").style.display = "block";
+  document.getElementById("adminPassword").value = "";
+  document.getElementById("adminLoginMessage").textContent = "Sesión cerrada.";
 }
 function cerrarAdmin() {
   document.getElementById("adminModal").classList.remove("open");
@@ -4213,7 +4239,7 @@ imagenRecortada = null;
   mensaje.textContent = "✅ Sesión iniciada correctamente";
     document.getElementById("adminLogin").style.display = "none";
 document.getElementById("adminPanel").style.display = "block";
-
+   cargarObrasAdmin(); cargarPrintsAdmin(); cargarEstadisticasVisitas();
   console.log("Administrador conectado:", data.user);
 }
   function toggleMenu() {
