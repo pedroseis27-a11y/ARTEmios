@@ -1508,17 +1508,22 @@
 #galeria-horizontal .gh-filtros{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 14px;margin:10px 0 4px}
 #galeria-horizontal .gh-filtros button{border:1px solid #c9a86a;background:#fffaf0;color:#5a4028;border-radius:999px;padding:7px 14px;font:inherit;cursor:pointer}
 #galeria-horizontal .gh-filtros button.activo{background:#8a5a33;color:#fff;border-color:#8a5a33}
-.gh-escena{position:relative;height:min(62vh,520px);min-height:340px;perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.gh-escena{position:relative;height:min(70vh,600px);min-height:430px;perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .gh-escena.arrastrando{cursor:grabbing}
 .gh-carta{position:absolute;left:50%;top:50%;width:min(72vw,340px);margin:0;text-align:center;will-change:transform,opacity;backface-visibility:hidden}
 .gh-carta img{width:100%;height:min(46vh,380px);min-height:240px;object-fit:contain;background:#fffaf0;border:1px solid #e3cfa8;border-radius:14px;box-shadow:0 14px 34px rgba(90,64,40,.25);padding:8px;box-sizing:border-box;pointer-events:none;-webkit-user-drag:none}
 .gh-carta figcaption{margin-top:10px;color:#5a4028;font-weight:600;pointer-events:none}
 .gh-carta figcaption small{display:block;font-weight:400;color:#8a6a45}
+.gh-precio{display:block;margin-top:4px;font-size:1.15rem;font-weight:700;color:#8a5a33}
+.gh-ver{display:inline-block;margin-top:8px;border:0;border-radius:999px;background:#8a5a33;color:#fff;font:inherit;font-weight:700;padding:9px 22px;cursor:pointer;pointer-events:auto;box-shadow:0 6px 16px rgba(90,64,40,.28)}
+.gh-ver:hover{background:#75502c}
+.gh-carta:not(.gh-central) .gh-ver{opacity:.0;pointer-events:none}
+.gh-carta.gh-central .gh-ver{opacity:1}
 .gh-controles{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px}
 .gh-controles button{width:44px;height:44px;border-radius:50%;border:1px solid #c9a86a;background:#fffaf0;color:#5a4028;font-size:20px;cursor:pointer}
 .gh-barra{height:5px;background:#e9dcc0;border-radius:99px;margin:12px auto 0;max-width:420px;overflow:hidden}
 .gh-barra i{display:block;height:100%;background:#1d4e89;border-radius:99px;will-change:width}
-@media(max-width:640px){.gh-carta{width:76vw}.gh-escena{height:56vh}}
+@media(max-width:640px){.gh-carta{width:76vw}.gh-escena{height:64vh;min-height:460px}}
 </style>
 
 </head>
@@ -1836,7 +1841,8 @@ alter table public.resenas
       <button id="detailCartButton" class="detail-cart-button">
         Añadir al carrito
       </button>
-      <p><a id="detailInstagram" class="detail-instagram" href="#" target="_blank" rel="noopener" style="display:none;">Ver en Instagram</a></p>
+      <p><a id="detailWhatsApp" class="detail-instagram" href="https://wa.me/34624722610" target="_blank" rel="noopener">Preguntar por WhatsApp</a></p>
+      <p><a id="detailInstagram" class="detail-instagram" href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener">Ver en Instagram</a></p>
 
     </div>
 
@@ -2006,7 +2012,7 @@ alter table public.resenas
           <a href="#urban-sketchers" onclick="return irAUrbanSketchers(event)">Urban Sketchers</a>
         </div>
         <div class="hero-actions">
-          <a href="#galeria" class="button">Explorar galería</a>
+          <a href="#galeria-horizontal" class="button">Ver la galería</a>
           <a href="https://www.instagram.com/artemios.web" target="_blank" rel="noopener" class="button-secondary">@artemios.web en Instagram</a>
         </div>
       </div>
@@ -2032,7 +2038,7 @@ alter table public.resenas
     
 <section id="galeria-horizontal">
   <h2 class="section-title">Galería</h2>
-  <p style="text-align:center;padding:0 16px;">Desliza de lado para pasar mis obras, como las páginas de un álbum. Toca una para ver su ficha.</p>
+  <p style="text-align:center;padding:0 16px;">Desliza de lado para pasar mis obras, como las páginas de un álbum. En cada una ves su precio y puedes tocar «Ver obra» para abrir su ficha.</p>
   <div class="gh-filtros" id="ghFiltros"></div>
   <div class="gh-escena" id="ghEscena" aria-label="Galería horizontal de obras"></div>
   <div class="gh-controles">
@@ -4832,8 +4838,14 @@ function buyCart() {
 
     var enlaceIg = document.getElementById("detailInstagram");
     if (enlaceIg) {
-      if (instagramUrl && instagramUrl.indexOf("instagram.com") !== -1) { enlaceIg.href = instagramUrl; enlaceIg.style.display = ""; }
-      else { enlaceIg.style.display = "none"; }
+      enlaceIg.href = (instagramUrl && instagramUrl.indexOf("instagram.com") !== -1)
+        ? instagramUrl : "https://www.instagram.com/artemios.web";
+      enlaceIg.style.display = "";
+    }
+    var enlaceWa = document.getElementById("detailWhatsApp");
+    if (enlaceWa) {
+      enlaceWa.href = "https://wa.me/34624722610?text=" +
+        encodeURIComponent("Hola Pedro, me interesa tu obra «" + title + "». ¿Me cuentas más?");
     }
     document.getElementById("detailCartButton").style.display =
       (conCarrito === false) ? "none" : "";
@@ -5103,6 +5115,10 @@ function buyCart() {
             info.appendChild(document.createElement('br'));
           }
         }
+        var ver = document.createElement('button'); ver.type = 'button';
+        ver.className = 'add-cart ig-ver'; ver.textContent = 'Ver obra';
+        ver.onclick = function (ev) { ev.stopPropagation(); abrirObra(x, conCarrito); };
+        info.appendChild(ver);
         var a = document.createElement('a'); a.href = x.instagram; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.enlaceTexto || 'Ver en Instagram';
         info.appendChild(a); card.appendChild(info);
         return card;
@@ -5387,6 +5403,7 @@ function buyCart() {
       fig.style.transform = "translate3d(calc(-50% + " + (d * paso).toFixed(1) + "px),-50%,0) rotateY(" + giro.toFixed(2) + "deg) scale(" + esc.toFixed(3) + ")";
       fig.style.zIndex = String(100 - Math.round(ad * 10));
       fig.style.opacity = String(Math.max(0, 1 - ad * .22));
+      fig.classList.toggle("gh-central", ad < 0.5);
     }
     var cercano = Math.round(limite(pos));
     contador.textContent = visibles.length ? (cercano + 1) + " / " + visibles.length : "0 / 0";
@@ -5442,6 +5459,22 @@ function buyCart() {
       var small = document.createElement("small");
       small.textContent = [o.tecnica, o.fecha].filter(Boolean).join(" · ");
       cap.appendChild(small);
+      var esFlamencaC = nombre(o) === "Flamenca";
+      var noDispC = esFlamencaC || NO_DISP.indexOf((o.nombre || "").trim().toLowerCase()) >= 0;
+      var precioEl = document.createElement("span"); precioEl.className = "gh-precio";
+      precioEl.textContent = noDispC
+        ? (esFlamencaC ? "No disponible · versión de una referencia" : "No disponible")
+        : ((o.precio === null || o.precio === undefined || o.precio === "") ? "Precio a consultar" : o.precio + " €");
+      cap.appendChild(precioEl);
+      var verBtn = document.createElement("button");
+      verBtn.type = "button"; verBtn.className = "gh-ver"; verBtn.textContent = "Ver obra";
+      verBtn.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        if (movido > 8) return;
+        if (i !== Math.round(pos)) { irA(i); return; }
+        fig.click();
+      });
+      cap.appendChild(verBtn);
       fig.appendChild(img); fig.appendChild(cap);
       fig.addEventListener("click", function(){
         if (movido > 8) return;                       // fue un arrastre, no un toque
