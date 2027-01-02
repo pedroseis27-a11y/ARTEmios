@@ -1900,7 +1900,7 @@
 
 </style>
 <style id="movil-compacto-artemios">
-/* Móvil compacto (2-1-2027): rejilla de 2, imágenes enteras sin recorte y menú inferior */
+/* Móvil compacto (2-1-2027): rejilla de 4 en 4, imágenes enteras sin recorte y menú inferior */
 .menu-inferior-movil{display:none}
 @media (max-width:760px){
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
@@ -1908,14 +1908,17 @@
   .section-title{font-size:30px;margin-bottom:24px}
   .hero{padding:28px 5% 34px;min-height:0}
   .hero-figure img{max-height:340px;object-fit:contain;background:#f3ead9}
-  .gallery,.ig-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .art-card,.ig-card{border-radius:12px;min-width:0}
+  .gallery,.ig-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .art-card,.ig-card{border-radius:10px;min-width:0}
   .art-card img,.ig-card img{width:100%;height:auto;aspect-ratio:4/5;object-fit:contain;object-position:center;background:#f3ead9}
-  .art-info,.ig-info{padding:10px}
-  .art-info h3,.ig-info h4{font-size:15px;line-height:1.25;overflow-wrap:break-word}
-  .art-info p,.ig-info p{font-size:12.5px;line-height:1.35}
-  .art-card .add-cart,.ig-card .add-cart,.pack-info .add-cart{min-height:40px;padding:8px 10px;font-size:13px;margin-top:8px}
-  .view-art{opacity:1;transform:none;font-size:12px;padding:6px 10px}
+  .art-info,.ig-info{padding:6px 5px}
+  .art-info h3,.ig-info h4{font-size:11px;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;margin:0 0 3px}
+  .art-info p,.ig-info p{display:none}
+  .art-info p.price,.ig-info p.ig-price{display:block;font-size:11px;line-height:1.25;margin:2px 0}
+  .art-card .add-cart,.ig-card .add-cart{min-height:32px;padding:5px 4px;font-size:10.5px;margin-top:5px;width:100%}
+  .pack-info .add-cart{min-height:40px;padding:8px 10px;font-size:13px;margin-top:8px}
+  .ig-info a{display:none}
+  .view-art{opacity:1;transform:none;font-size:10.5px;padding:4px 6px}
   .ig-group{margin-bottom:28px}.ig-group h3{font-size:21px;margin-bottom:12px}
   .prints-grid,#galleryExtra.prints-activo{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .pack-card img{aspect-ratio:4/5;object-fit:contain;object-position:center;background:#f3ead9}
@@ -5972,7 +5975,7 @@ function buyCart() {
         var esFl = nombre(o) === "Flamenca";
         var nd = esFl || NO_DISP.indexOf((o.nombre || "").trim().toLowerCase()) >= 0;
         var precioTxt = nd ? (esFl ? "No disponible · versión de una referencia" : "No disponible")
-          : ((o.precio === null || o.precio === undefined || o.precio === "") ? "Precio a consultar" : o.precio + " €");
+          : (o.precioTexto || ((o.precio === null || o.precio === undefined || o.precio === "") ? "Precio a consultar" : o.precio + " €"));
         m.innerHTML = "";
         m.appendChild(document.createTextNode([o.categoria, o.tecnica].filter(Boolean).join(" · ") + " · "));
         var st = document.createElement("strong"); st.textContent = precioTxt; m.appendChild(st);
@@ -6035,7 +6038,7 @@ function buyCart() {
       var precioEl = document.createElement("span"); precioEl.className = "gh-precio";
       precioEl.textContent = noDispC
         ? (esFlamencaC ? "No disponible · versión de una referencia" : "No disponible")
-        : ((o.precio === null || o.precio === undefined || o.precio === "") ? "Precio a consultar" : o.precio + " €");
+        : (o.precioTexto || ((o.precio === null || o.precio === undefined || o.precio === "") ? "Precio a consultar" : o.precio + " €"));
       cap.appendChild(precioEl);
       var verBtn = document.createElement("button");
       verBtn.type = "button"; verBtn.className = "gh-ver"; verBtn.textContent = "Ver obra";
@@ -6055,6 +6058,7 @@ function buyCart() {
         if (typeof openArtDetail === "function") {
           if (noDisp) openArtDetail(nombre(o), o.imagen, o.tecnica || "", o.fecha || "", o.descripcion || "",
             esFlamenca ? "No disponible · versión de una referencia" : "No disponible", "", false);
+          else if (o.precioTexto) openArtDetail(nombre(o), o.imagen, o.tecnica || "", o.fecha || "", o.descripcion || "", o.precioTexto, o.instagram || "", false);
           else openArtDetail(nombre(o), o.imagen, o.tecnica || "", o.fecha || "", o.descripcion || "", o.precio);
         }
       });
@@ -6132,6 +6136,33 @@ function buyCart() {
       obras = (r.data || []).filter(function(o){
         return o.imagen && OCULTAS.indexOf((o.nombre || "").trim().toLowerCase()) < 0;
       });
+      // Orden pedido por Pedro (2-1-2027): los 3 primeros como están y luego
+      // Antequera collage, Neptuno, Multiple faces, Verde, Dólmen de Menga,
+      // Portada del cementerio, Plaza de las Descalzas y Prints Antequera.
+      // Esas obras viven en los datos de Instagram de la propia web.
+      var ORDEN_PEDRO = [
+        ["Antequera collage", "Solo prints · Print 5 €"],
+        ["Neptuno devorando a su hijo", "Solo prints · Print 5 €"],
+        ["Multiple faces", "Precio a consultar · Print 5 €"],
+        ["Verde", "Precio a consultar · Print 5 €"],
+        ["Dólmen de Menga", "20 € · Print 5 €"],
+        ["Portada del cementerio de Antequera", "Precio a consultar"],
+        ["Plaza de las Descalzas", "50 € · Print 5 €"],
+        ["Prints Antequera collage", "Precio a consultar"]
+      ];
+      var datosIg = window.ARTEMIOS_INSTAGRAM || [];
+      var extras = [];
+      ORDEN_PEDRO.forEach(function(par){
+        var x = null;
+        for (var i = 0; i < datosIg.length; i++) if (datosIg[i].titulo === par[0]) { x = datosIg[i]; break; }
+        if (!x || !x.img) return;
+        if (obras.some(function(o){ return nombre(o) === par[0]; })) return;
+        extras.push({ nombre: x.titulo, imagen: x.img, tecnica: x.tecnica || "",
+          fecha: x.fecha || "", categoria: x.grupo || "", precio: null,
+          precioTexto: par[1], instagram: x.instagram || "",
+          descripcion: x.descripcion || "" });
+      });
+      obras = obras.slice(0, 3).concat(extras, obras.slice(3));
       pintarFiltros(); aplicar();
     }catch(e){ console.error("Galería horizontal:", e); }
   }
