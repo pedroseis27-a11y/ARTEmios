@@ -1899,6 +1899,37 @@
 #maquina-bolas .nota-juego{text-align:center;color:var(--suave);font-size:14.5px;margin:14px auto 0;max-width:36em}
 
 </style>
+<style id="movil-compacto-artemios">
+/* Móvil compacto (2-1-2027): rejilla de 2, imágenes enteras sin recorte y menú inferior */
+.menu-inferior-movil{display:none}
+@media (max-width:760px){
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  section{padding:44px 4%}
+  .section-title{font-size:30px;margin-bottom:24px}
+  .hero{padding:28px 5% 34px;min-height:0}
+  .hero-figure img{max-height:340px;object-fit:contain;background:#f3ead9}
+  .gallery,.ig-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .art-card,.ig-card{border-radius:12px;min-width:0}
+  .art-card img,.ig-card img{width:100%;height:auto;aspect-ratio:4/5;object-fit:contain;object-position:center;background:#f3ead9}
+  .art-info,.ig-info{padding:10px}
+  .art-info h3,.ig-info h4{font-size:15px;line-height:1.25;overflow-wrap:break-word}
+  .art-info p,.ig-info p{font-size:12.5px;line-height:1.35}
+  .art-card .add-cart,.ig-card .add-cart,.pack-info .add-cart{min-height:40px;padding:8px 10px;font-size:13px;margin-top:8px}
+  .view-art{opacity:1;transform:none;font-size:12px;padding:6px 10px}
+  .ig-group{margin-bottom:28px}.ig-group h3{font-size:21px;margin-bottom:12px}
+  .prints-grid,#galleryExtra.prints-activo{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pack-card img{aspect-ratio:4/5;object-fit:contain;object-position:center;background:#f3ead9}
+  .prints-enmarcados img{object-fit:contain}
+  .pack-info{padding:12px}.pack-info h3{font-size:16px}.pack-info p{font-size:13px}.pack-price{font-size:19px}
+  .premio-card img{object-fit:contain;background:#f3ead9}
+  .carrito-flotante{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .aviso-carrito{bottom:calc(140px + env(safe-area-inset-bottom))}
+  .menu-inferior-movil{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8000;background:rgba(255,253,248,.97);border-top:1px solid #ddd5c7;box-shadow:0 -8px 24px rgba(70,60,45,.14);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .menu-inferior-movil a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;color:#625541;text-decoration:none;font-size:11px;font-weight:bold;padding:4px 2px;border-radius:10px;-webkit-tap-highlight-color:transparent}
+  .menu-inferior-movil a span{font-size:19px;line-height:1.1}
+  .menu-inferior-movil a:active{background:#f3ead9}
+}
+</style>
 </head>
 
 <body>
@@ -6727,5 +6758,12 @@ if("IntersectionObserver" in window && seccionMaquina){
 
 })();
 </script>
+<nav class="menu-inferior-movil" aria-label="Ir a una sección">
+  <a href="#galeria-horizontal"><span aria-hidden="true">🖼️</span>Galería</a>
+  <a href="#maquina-bolas"><span aria-hidden="true">🎰</span>Máquina</a>
+  <a href="#galeria"><span aria-hidden="true">🎨</span>Obras</a>
+  <a href="#prints"><span aria-hidden="true">🖨️</span>Prints</a>
+  <a href="#sobre"><span aria-hidden="true">💙</span>Sobre mí</a>
+</nav>
 </body>
 </html>
